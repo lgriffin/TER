@@ -71,6 +71,12 @@ matters, and whether it holds is a question for real sessions.
 
 ## The first real run (25 Nov 2026)
 
+> The costs here are what the Records counted, not all the sessions cost.
+> They leave out subagent turns, which Claude Code writes to files of their
+> own, and price one-hour cache writes at the five-minute rate.
+> [ADR 0009](../decisions/0009-the-change-as-the-unit-of-account.md) plans the
+> fix and a rerun.
+
 The owner exported Records for 61 of his own Claude Code sessions (top-level
 sessions only; the records stay on his PC). Every export succeeded. Only 7
 sessions had a priced turn, because the price book then held three models

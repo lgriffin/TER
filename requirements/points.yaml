@@ -3609,3 +3609,71 @@ points:
       - 'test: tests/unit/test_ter4_conformance.py'
       - 'test: tests/contract/test_session_source.py'
       - 'test: tests/contract/test_price_book.py'
+
+  - id: P212
+    text: >-
+      Count everything a session paid for: its subagents' model turns, and
+      its cache writes at the rate of the lifetime they were billed for.
+    level: L2
+    kind: capability
+    status: not-started
+    origin:
+      source: TER project
+      ref: "What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009)"
+      author: Leigh Griffin
+    definition_of_done:
+      - >-
+        Each Claude Code model turn carries its five-minute and one-hour
+        cache-write tokens, and each kind is priced at its own rate or
+        counted as unpriced.
+      - >-
+        A session's TER Record reports its subagents' model turns, usage and
+        cost in a block apart from the session's own.
+    rules:
+      - TER-SRC-032
+      - TER-ANL-048
+      - TER-ANL-049
+      - TER-REC-007
+    verification:
+      - 'planned: passing tests tagged req for TER-SRC-032, TER-ANL-048, TER-ANL-049, TER-REC-007'
+      - 'planned: the 61 sessions of the first real run exported again'
+
+  - id: P213
+    text: >-
+      Say how much of the harness's own cost total a TER Record reaches, so
+      a reader can see what the Record did not count.
+    level: L2
+    kind: capability
+    status: not-started
+    origin:
+      source: TER project
+      ref: "What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009)"
+      author: Leigh Griffin
+    definition_of_done:
+      - >-
+        Where Claude Code recorded its own cost total, the Record reports the
+        total and the share of it the Record's priced usage reaches.
+    rules:
+      - TER-REC-008
+    verification:
+      - 'planned: passing tests tagged req for TER-REC-008'
+
+  - id: P214
+    text: >-
+      Report what a verified outcome cost in money, beside the tokens it
+      took.
+    level: L2
+    kind: capability
+    status: not-started
+    origin:
+      source: TER project
+      ref: "What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009)"
+      author: Leigh Griffin
+    definition_of_done:
+      - >-
+        A priced session with an accepted outcome reports its cost per
+        verified outcome; any other session reports none.
+    rules:
+      - TER-REC-009
+    verification:
+      - 'planned: passing tests tagged req for TER-REC-009'

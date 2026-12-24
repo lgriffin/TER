@@ -49,7 +49,7 @@ flowchart LR
   labelled and count as waste until verified, but never trigger an
   intervention ([ADR 0006](docs/decisions/0006-uncertain-waste-counts-until-verified.md)).
 - **Controlled by requirements.** Every behaviour is an EARS requirement
-  traced to tests and gated in CI, under a 211-point vision with a definition
+  traced to tests and gated in CI, under a 214-point vision with a definition
   of done per point.
 - **Behaviour apart from outcome.** Test results (JUnit XML) give a verdict,
   accepted, rejected or incomplete, shown beside the Lean measures and never
@@ -74,16 +74,18 @@ flowchart LR
 ### Maturity levels
 
 TER 4 is delivered in seven levels. A level is claimed only when every
-requirement at that level is verified by a passing test. **L0 to L4 are met:
-TER 4 is at L4 Advisory**, and L5 Corrective is next. The
+requirement at that level is verified by a passing test. **TER 4 runs at
+L4 Advisory.** L0 to L4 were all met on 26 November 2026; L1 and L2 are open
+again for six planned requirements that complete what a Record counts
+([ADR 0009](docs/decisions/0009-the-change-as-the-unit-of-account.md)). The
 [strategy and maturity roadmap](docs/ter4/strategy.md) says what was checked
 on real sessions, what is still unproven, and how L4 to L6 will be built.
 
 | Level | Name | Adds | Status | Requirements verified | Points done / partial / not started |
 |---|---|---|---|---:|---:|
 | L0 | Measured | TER 3 parity inside the hexagon: event contract, scoring, dated prices, no intervention below L4, adapter conformance kit | Met; CI gate | 49 of 49 | 13 / 1 / 0 |
-| L1 | Observed | Event stream as the core boundary, Claude Code hooks (Stop and SubagentStop included), hook recorder, live = batch, OpenTelemetry GenAI source | Met; CI gate; hook ids checked on real recordings | 33 of 33 | 16 / 1 / 0 |
-| L2 | Explained | Lean model, waste detectors, evidence graph, scorecard, A3, outcome verdict, redacted corpus import, TER Record, FOCUS prices and billing join | Met; CI gate; detectors calibrated on real sessions | 97 of 97 | 55 / 5 / 0 |
+| L1 | Observed | Event stream as the core boundary, Claude Code hooks (Stop and SubagentStop included), hook recorder, live = batch, OpenTelemetry GenAI source | One requirement planned (ADR 0009); CI gate; hook ids checked on real recordings | 33 of 34 | 16 / 1 / 0 |
+| L2 | Explained | Lean model, waste detectors, evidence graph, scorecard, A3, outcome verdict, redacted corpus import, TER Record, FOCUS prices and billing join | Five requirements planned (ADR 0009); CI gate; detectors calibrated on real sessions | 97 of 102 | 55 / 5 / 3 |
 | L3 | Grounded | Repository evidence (symbols, imports, tests, call edges, Git), change surface, architecture contracts, context bundles, advisory routing | Met; gated in CI | 35 of 35 | 25 / 23 / 0 |
 | L4 | Advisory | Intervention engine, declarative policies, ledger, live advice through the hook, its follow-up, the control loop, control-chart triggers, read-only MCP server | Met; CI gate; advice awaits real use | 22 of 22 | 20 / 8 / 4 |
 | L5 | Corrective | Calibration, benchmarks, opt-in corrective actions | Not started | 0 of 12 | 1 / 5 / 15 |
@@ -356,7 +358,7 @@ The TER 3 pipeline is described in [docs/architecture.md](docs/architecture.md).
   corpus (286 sessions), hook recordings and 52 sessions with their
   repositories were checked on 9 October 2026; annotation, benchmarks and
   critical-evidence lists are still to come
-  ([what was checked and what remains](docs/ter4/strategy.md#where-ter-is-now-l0-to-l4-met)).
+  ([what was checked and what remains](docs/ter4/strategy.md#where-ter-is-now)).
 
 ## Development
 
