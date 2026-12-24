@@ -39,22 +39,27 @@ A level is two things at once ([architecture](architecture.md#maturity-levels)):
 | L5 | Corrective | Calibration on labelled data and benchmarks decides which waste categories may be corrected, and corrective actions are opt-in | Annotations, agreement and per-category precision and recall with confidence intervals; benchmark comparisons with confidence intervals |
 | L6 | Learning | The loop closes: policies are scored and suspended from ledger outcomes, controlled experiments run, research datasets are published; more than one harness | Experiments assigned by recorded seed; every figure reproducible from recorded data; policies without effect suspended |
 
-## Where TER is now: L0 to L4 met
+## Where TER is now
 
-Every requirement at L0, L1, L2, L3 and L4 is verified by a passing, tagged
-test. L4's vision points that need real advisory use stay partial until the
+Every requirement at L0, L3 and L4 is verified by a passing, tagged test. L1
+and L2 were met too until 24 Dec 2026, when
+[ADR 0009](../decisions/0009-the-change-as-the-unit-of-account.md) entered six
+planned requirements there (Stage C0: subagent turns, cache writes by
+lifetime, the harness's own cost total and cost per verified outcome). Both
+are open until C0 lands; the CI gates and the L4 runtime ceiling do not
+change. L4's vision points that need real advisory use stay partial until the
 owner's own ledger shows them (issue #43). Counts from `requirements/l*.yaml` on this commit:
 
 | Level | Requirements verified | Planned | Vision points done / partial / not started |
 |---|---:|---:|---:|
 | L0 Measured | 49 of 49 | 0 | 13 / 1 / 0 |
-| L1 Observed | 33 of 33 | 0 | 16 / 1 / 0 |
-| L2 Explained | 97 of 97 | 0 | 55 / 5 / 0 |
+| L1 Observed | 33 of 34 | 1 | 16 / 1 / 0 |
+| L2 Explained | 97 of 102 | 5 | 55 / 5 / 3 |
 | L3 Grounded | 35 of 35 | 0 | 25 / 23 / 0 |
 | L4 Advisory | 22 of 22 | 0 | 20 / 8 / 4 |
 | L5 Corrective | 0 of 12 | 12 | 1 / 5 / 15 |
 | L6 Learning | 11 of 19 | 8 | 1 / 4 / 14 |
-| **All** | **247 of 267** | **20** | **131 / 47 / 33** of 211 |
+| **All** | **247 of 273** | **26** | **131 / 47 / 36** of 214 |
 
 L2 includes the TER Record (TER-REC-001 to TER-REC-006), cost by activity
 class (TER-ANL-042, TER-ANL-043) and the observed shape (TER-SHP-001,
