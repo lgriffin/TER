@@ -170,6 +170,11 @@ def test_a_default_branch_is_no_changes_head(branch: str) -> None:
     assert post(1, touched(ONE, 5, branch), on=(mark(0, branch),)) == NO_MATCH
 
 
+def test_a_change_with_no_known_head_does_not_hide_the_next() -> None:
+    named = (touched(TWO, 4), touched(ONE, 5, "f"))
+    assert post(1, *named, on=(mark(0, "f"),)) == BRANCH_ONE
+
+
 def test_a_subagent_works_on_the_branch_it_named_else_on_its_parents() -> None:
     named = (opened(ONE, 5, "f"), opened(TWO, 8, "g"))
     on = (mark(0, "f"), mark(0, "main", "a", named=False), mark(3, "g", "a"))
@@ -195,9 +200,8 @@ def test_turns_come_back_in_the_order_given() -> None:
 
 def test_times_compare_across_zones() -> None:
     plus_two = timezone(timedelta(hours=2))
-    assert instant(datetime(2026, 1, 1, 12, tzinfo=plus_two)) == datetime(
-        2026, 1, 1, 10, tzinfo=UTC
-    )
+    moved = instant(datetime(2026, 1, 1, 12, tzinfo=plus_two))
+    assert moved == datetime(2026, 1, 1, 10, tzinfo=UTC) and moved.tzinfo is UTC
     assert instant(datetime(2026, 1, 1, 12)) == datetime(2026, 1, 1, 12, tzinfo=UTC)
     # The first hour of the calendar has no earlier instant to move to.
     assert instant(datetime(1, 1, 1, tzinfo=plus_two)).tzinfo is UTC
