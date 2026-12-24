@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from ..domain.calibration import Calibration
+from ..domain.changes import ChangeState, PullRequest
 from ..domain.events import Event, SessionTrace
 
 # Declared beside the intent model it serves (the analysis takes it as an
@@ -184,6 +185,25 @@ class OutcomeSource(Protocol):
     name: str
 
     def outcome(self, ref: str | Path) -> OutcomeEvidence | None: ...
+
+
+@runtime_checkable
+class ChangeStates(Protocol):
+    """Says what became of a pull request (ADR 0010, TER-PST-004).
+
+    Obligations, verified by ``tests/contract/test_change_states.py``:
+
+    * ``state(change)`` returns what the source knows of the change, and the
+      ``unknown`` outcome for one it cannot tell: never an exception, and
+      never a guess that silence means open;
+    * a merged or closed state carries ``closed_at``, and every known state
+      the day it was read (``read_on``);
+    * the same change yields an equal state on every call.
+    """
+
+    name: str
+
+    def state(self, change: PullRequest) -> ChangeState: ...
 
 
 @runtime_checkable

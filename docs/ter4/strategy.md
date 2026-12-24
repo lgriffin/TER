@@ -50,13 +50,13 @@ owner's own ledger shows them (issue #43). Counts from `requirements/l*.yaml` on
 | Level | Requirements verified | Planned | Vision points done / partial / not started |
 |---|---:|---:|---:|
 | L0 Measured | 49 of 49 | 0 | 13 / 1 / 0 |
-| L1 Observed | 35 of 35 | 0 | 16 / 1 / 0 |
-| L2 Explained | 105 of 105 | 0 | 58 / 5 / 0 |
+| L1 Observed | 37 of 37 | 0 | 16 / 1 / 0 |
+| L2 Explained | 111 of 111 | 0 | 58 / 6 / 0 |
 | L3 Grounded | 35 of 35 | 0 | 25 / 23 / 0 |
 | L4 Advisory | 22 of 22 | 0 | 20 / 8 / 4 |
 | L5 Corrective | 0 of 12 | 12 | 1 / 5 / 15 |
 | L6 Learning | 11 of 19 | 8 | 1 / 4 / 14 |
-| **All** | **257 of 277** | **20** | **134 / 47 / 33** of 214 |
+| **All** | **265 of 285** | **20** | **134 / 48 / 33** of 215 |
 
 L2 includes the TER Record (TER-REC-001 to TER-REC-006), cost by activity
 class (TER-ANL-042, TER-ANL-043) and the observed shape (TER-SHP-001,
@@ -70,7 +70,11 @@ TER-SRC-031), Stage U2 of the same direction, added by
 TER-EXP-013); see [focus.md](focus.md). Stage C0 of
 [ADR 0009](../decisions/0009-the-change-as-the-unit-of-account.md), added on
 24 Dec 2026, counts a session's whole spend (TER-SRC-032, TER-SRC-033,
-TER-ANL-048 to TER-ANL-051, TER-REC-007 to TER-REC-010).
+TER-ANL-048 to TER-ANL-051, TER-REC-007 to TER-REC-010). Stage C1 posts that
+spend to pull requests (TER-SRC-034, TER-SRC-035, TER-PST-001 to TER-PST-006,
+[ADR 0010](../decisions/0010-posting-turns-to-pull-requests.md)); see
+[changes.md](changes.md). Its point, P215, stays partial until a person has
+judged the rule on 30 pull requests.
 
 The L6 requirements already verified are the ones that did not have to wait:
 a second harness (the GARE session source, TER-SRC-010 to TER-SRC-017) and

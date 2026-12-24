@@ -98,6 +98,7 @@ Every driven adapter is a capability named `<Port>.<adapter>`, declared in
 | `Tokenizer` | `regex`, `tiktoken` | regex | L0 |
 | `Embedder` | `hashing` | same | L0 |
 | `PriceBook` | `json` (`ter/data/price_book.json`), `focus-sku-price` (FOCUS 1.5 SKU Price CSV, [focus.md](focus.md)) | `InMemoryPriceBook` | L0 |
+| `ChangeStates` | `git` (merged pull requests, from local clones), `github-list` (saved `gh pr list` output), [changes.md](changes.md) | `InMemoryChangeStates` | L2 |
 | `TerScorer` | `ter3` | `FixedTerScorer` | L0 |
 | `EventLog` | `jsonl` | `InMemoryEventLog` | L1 |
 | `OutcomeSource` | `junit` | `InMemoryOutcomeSource` | L2 |

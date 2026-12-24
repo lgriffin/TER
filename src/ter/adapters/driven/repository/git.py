@@ -38,7 +38,7 @@ from ....domain.repository import (
 )
 from .lexical import LexicalRepositoryEvidence
 
-__all__ = ["GitRepositoryEvidence"]
+__all__ = ["GitRepositoryEvidence", "run_git"]
 
 _SETTINGS = (
     "-c", "core.quotepath=off",
@@ -66,6 +66,27 @@ def _iso(stamp: str) -> str:
 
 def _count(value: str) -> int | None:
     return None if value == "-" else int(value)
+
+
+def run_git(
+    git: str, root: Path, args: Sequence[str], stdin: str = ""
+) -> subprocess.CompletedProcess[bytes]:
+    """Run one read-only ``git`` command in ``root`` under fixed settings."""
+    env = {
+        **os.environ,
+        "LC_ALL": "C",
+        "GIT_LITERAL_PATHSPECS": "1",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_PAGER": "cat",
+    }
+    return subprocess.run(
+        [git, *_SETTINGS, *args],
+        cwd=root,
+        input=stdin.encode("utf-8"),
+        capture_output=True,
+        env=env,
+        check=False,
+    )
 
 
 class GitRepositoryEvidence(LexicalRepositoryEvidence):
@@ -101,22 +122,8 @@ class GitRepositoryEvidence(LexicalRepositoryEvidence):
         stdin: str = "",
     ) -> str:
         assert self._git is not None
-        env = {
-            **os.environ,
-            "LC_ALL": "C",
-            "GIT_LITERAL_PATHSPECS": "1",
-            "GIT_OPTIONAL_LOCKS": "0",
-            "GIT_PAGER": "cat",
-        }
         try:
-            run = subprocess.run(
-                [self._git, *_SETTINGS, *args],
-                cwd=self.root,
-                input=stdin.encode("utf-8"),
-                capture_output=True,
-                env=env,
-                check=False,
-            )
+            run = run_git(self._git, self.root, args, stdin)
         except OSError as exc:
             raise fail(f"git {args[0]} failed in {self.root}: {exc}") from exc
         if run.returncode not in ok:

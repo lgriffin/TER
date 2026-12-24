@@ -1380,3 +1380,78 @@ requirements:
       A total written before the last model turn, or with a model the
       harness could not price, would overstate the share reached.
     status: verified
+
+  - id: TER-PST-001
+    pattern: event-driven
+    text: >-
+      When a session is posted, the change poster shall post each model turn
+      to at most one pull request by a named rule and report the reason for
+      each turn it leaves unposted.
+    level: L2
+    source_points: [215]
+    rationale: >-
+      Another rule gives other figures, so a figure names its rule, and a
+      turn that reaches no pull request is spend too (ADR 0010).
+    status: verified
+
+  - id: TER-PST-002
+    pattern: unwanted
+    text: >-
+      If posted and unposted turns or cost do not add up to the sessions'
+      total, then the change poster shall refuse the posting.
+    level: L2
+    source_points: [215]
+    rationale: >-
+      A turn lost or counted twice would change what a pull request cost
+      with nothing to show it.
+    status: verified
+
+  - id: TER-PST-003
+    pattern: event-driven
+    text: >-
+      When sessions are posted, the change poster shall report the turns and
+      the cost each pull request received by each route of the rule.
+    level: L2
+    source_points: [215]
+    rationale: >-
+      The routes are not equally sure, so a reader needs to see how much of
+      a cost rests on each.
+    status: verified
+
+  - id: TER-PST-004
+    pattern: unwanted
+    text: >-
+      If a source of pull request states does not hold a pull request, then
+      the source shall report its outcome as unknown.
+    level: L2
+    port: ChangeStates
+    source_points: [215]
+    rationale: >-
+      Git history cannot tell an open pull request from one closed unmerged,
+      and silence is not evidence that work was abandoned.
+    status: verified
+
+  - id: TER-PST-005
+    pattern: ubiquitous
+    text: >-
+      The change poster shall name sessions, repositories and pull requests
+      in its exported document by digest only.
+    level: L2
+    source_points: [215]
+    rationale: >-
+      A posting is meant to leave the machine; which work it describes is
+      its owner's to say.
+    status: verified
+
+  - id: TER-PST-006
+    pattern: event-driven
+    text: >-
+      When a sample is asked for, the change poster shall write the asked
+      number of pull requests, drawn by a given seed, with an empty
+      verdict to a file only its owner can read.
+    level: L2
+    source_points: [215]
+    rationale: >-
+      The rule is judged by a person before anything is built on it, and the
+      sheet quotes prompts.
+    status: verified

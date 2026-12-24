@@ -81,6 +81,18 @@ def test_record_export_then_verify(cli: Cli, workdir: Path) -> None:
     assert other.code == 1 and "Not the same session" in other.out
 
 
+@pytest.mark.req("TER-TST-006", "TER-PST-002")
+def test_change_post_writes_a_posting(cli: Cli, workdir: Path) -> None:
+    result = cli.ter4(
+        "change", "post", str(SAMPLE), "--json", "p.json", "--judge", "judge.csv"
+    ).ok()
+    assert "unposted: session-names-no-change" in result.out
+    posting = json.loads((workdir / "p.json").read_text(encoding="utf-8"))
+    assert posting["schema"] == "ter.posting/0.1"
+    assert posting["unposted"]["model_turns"] == posting["total"]["model_turns"] > 0
+    assert (workdir / "judge.csv").read_text(encoding="utf-8-sig").startswith("verdict")
+
+
 @pytest.mark.req("TER-TST-006", "TER-SRC-027", "TER-ANL-045", "TER-EXP-011")
 def test_record_from_spans_priced_by_focus_and_joined_to_billing(
     cli: Cli, workdir: Path

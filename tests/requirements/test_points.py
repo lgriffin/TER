@@ -345,8 +345,9 @@ def test_shipped_points_lint_without_errors() -> None:
     # the test harness, P203 the SBOM, P204 to P206 the TER Record, ADR 0007;
     # P207 the OpenTelemetry source, P208 the FOCUS price book, P209 the
     # FOCUS exporter, P210 the MCP server, P211 the conformance kit, ADR 0008;
-    # P212 to P214 the complete count, ADR 0009).
-    assert len(CATALOGUE.points) == 214
+    # P212 to P214 the complete count, ADR 0009; P215 posting to pull
+    # requests, ADR 0010).
+    assert len(CATALOGUE.points) == 215
     issues = lint_points(
         CATALOGUE.points, CATALOGUE.requirements, RepositoryChecks(ROOT)
     )
@@ -392,7 +393,7 @@ def test_cli_lint_checks_points(
 ) -> None:
     base = ["--catalogue", str(ROOT / "requirements"), "--root", str(ROOT), "lint"]
     code, out = _run(capsys, *base, "--strict")
-    assert code == 0 and "214 points, 0 errors, 0 warnings" in out
+    assert code == 0 and "215 points, 0 errors, 0 warnings" in out
 
     # A done point whose only proof is on another branch passes plain lint
     # with a warning, and fails --strict (what CI runs).

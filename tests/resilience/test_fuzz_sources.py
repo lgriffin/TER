@@ -18,10 +18,15 @@ from hypothesis import event, given
 from hypothesis import strategies as st
 
 from golden.corpus import CORPUS
+from ter.adapters.driven.change_states import ChangeStatesError, GitHubListStates
 from ter.adapters.driven.claude_code import ClaudeCodeJsonlSource
 from ter.adapters.driven.gare import GareRunSource
+from ter.adapters.driven.in_memory import InMemoryChangeStates
 from ter.adapters.driven.otel_genai import OtelGenAiSource
+from ter.application.post_changes import PostingError, post_sessions
 from ter.domain import SessionFormatError, SessionTrace
+from ter.domain.changes import PullRequest
+from tests.change_sessions import BOOK, REPOSITORY, stamp, url, write_sessions
 
 from .strategies import fuzz, json_values, jsonl_lines, mutated
 
@@ -113,3 +118,59 @@ def test_otel_genai_source_reads_or_refuses_any_bytes(data: bytes) -> None:
         path = Path(folder) / "spans.json"
         path.write_bytes(data)
         _read_or_refuse(OtelGenAiSource().read, path)
+
+
+def _change_records() -> list[Any]:
+    with tempfile.TemporaryDirectory() as folder:
+        return [r for p in write_sessions(Path(folder))[:2] for r in _records(p)]
+
+
+CHANGE_RECORDS = _change_records()
+
+
+@pytest.mark.req("TER-TST-009", "TER-PST-002")
+@FUZZ
+@given(lines=jsonl_lines(CHANGE_RECORDS))
+def test_a_session_on_pull_requests_is_posted_or_refused(lines: list[str]) -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "session.jsonl"
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        try:
+            posting = post_sessions(
+                [path],
+                lambda _: ClaudeCodeJsonlSource(),
+                BOOK,
+                InMemoryChangeStates({}),
+            )
+        except PostingError as exc:
+            # A session that reads always adds up.
+            assert "cannot read session" in str(exc)
+            return
+    json.dumps(posting.as_dict())
+
+
+PULLS = [
+    {
+        "url": url(n),
+        "state": state,
+        "createdAt": stamp(0),
+        "closedAt": stamp(9),
+        "mergedAt": stamp(9),
+        "headRefName": "f",
+    }
+    for n, state in enumerate(("MERGED", "CLOSED", "OPEN"), 1)
+]
+
+
+@pytest.mark.req("TER-TST-009", "TER-PST-004")
+@FUZZ
+@given(document=st.one_of(mutated(PULLS), json_values))
+def test_a_saved_pull_request_list_reads_or_refuses(document: Any) -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "pulls.json"
+        path.write_text(json.dumps(document), encoding="utf-8")
+        try:
+            states = GitHubListStates([path])
+        except ChangeStatesError:
+            return
+        assert states.state(PullRequest(REPOSITORY, 99)).closed_at is None

@@ -55,7 +55,8 @@ Areas in use: `ANL` analysis, `SRC` session sources, `OBS` observation,
 evidence graph, `CTX` context bundles, `RTE` routing, `INT` interventions,
 `CAL` calibration, `BEN` benchmarks, `RSH` research protocols, `EXP`
 explanation, `OUT` outcome and acceptance, `SPC` process control (control charts), `REC` the TER Record and `SHP` observed
-shape ([ADR 0007](../decisions/0007-the-ter-record.md)), `ARC` architecture, `REQ` this control itself and the
+shape ([ADR 0007](../decisions/0007-the-ter-record.md)), `PST` posting to pull
+requests ([ADR 0010](../decisions/0010-posting-turns-to-pull-requests.md)), `ARC` architecture, `REQ` this control itself and the
 documentation checks in `tests/docs`.
 
 ## Vision points

@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from ...domain.calibration import Calibration, JudgedSample
+from ...domain.changes import ChangeState, PullRequest
 from ...domain.events import Event, SessionTrace
 from ...domain.intervention import PolicyError
 from ...domain.ledger import Intervention, LedgerError, LedgerRecord, Observation
@@ -129,6 +130,18 @@ class FixedTerScorer:
         if key not in self._scores:
             raise FileNotFoundError(f"No fixed TER for {key!r}")
         return self._scores[key]
+
+
+class InMemoryChangeStates:
+    """A :class:`~ter.ports.driven.ChangeStates` serving states built in code."""
+
+    name = "in-memory"
+
+    def __init__(self, states: Mapping[PullRequest, ChangeState]) -> None:
+        self._states = dict(states)
+
+    def state(self, change: PullRequest) -> ChangeState:
+        return self._states.get(change, ChangeState())
 
 
 class InMemoryOutcomeSource:
