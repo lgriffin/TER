@@ -173,10 +173,10 @@ middle ([strategy.md](strategy.md)).
 | `models.CostModel` defaults, `config_parse.parse_cost_model("sonnet")`, `cost_model.PRICING` | `PriceBook` via `ter.adapters.driven.pricing` reading `ter/data/price_book.json` | `tests/unit/test_ter4_pricing.py`, `tests/contract/test_price_book.py` |
 
 Prices are data (ADR 0003): each entry in the price book names a model, its
-aliases, an `effective_from` date, four per-million-token USD rates and a
-source note.
+aliases, an `effective_from` date, four per-million-token USD rates, an
+optional fifth for one-hour cache writes, and a source note.
 
-## The event contract (`ter.event/0.5`)
+## The event contract (`ter.event/0.6`)
 
 Every harness adapter translates its native records into one neutral stream.
 Detectors reason about tool *kinds*, so supporting another agent means a new
@@ -216,6 +216,8 @@ kinds; 0.3 the five routing kinds; 0.4 the usage fields `model` and
 `cache_reported`, so a session is priced from its events alone (a GARE turn
 reports no cache fields, so its cost is marked estimated).
 0.5 added the kind `context.supplied` (TER-EVD-004).
+0.6 added the usage field `cache_creation_1h_tokens`, the part of a turn's
+cache writes billed at the one-hour rate (TER-SRC-032).
 Each version only adds, so the event log reads records of every earlier
 version unchanged (TER-OBS-011).
 Each event has a stable id derived from its source record, full provenance

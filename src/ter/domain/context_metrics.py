@@ -53,7 +53,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import PurePosixPath
 
-from .costing import Prices, session_date
+from .costing import Prices, session_date, write_rate
 from .events import Event, EventId, EventKind, ToolKind
 from .lean.facts import tool_paths
 from .lean.grounding import RepositoryGrounding
@@ -403,7 +403,8 @@ def _carry(
             continue
         caching = usage.cache_creation_tokens > 0 or usage.cache_read_tokens > 0
         rate = (
-            (rates.cache_write if caching else rates.input) / TOKENS_PER_RATE_UNIT,
+            (write_rate(usage, rates) if caching else rates.input)
+            / TOKENS_PER_RATE_UNIT,
             (rates.cache_read if caching else rates.input) / TOKENS_PER_RATE_UNIT,
         )
         if nearest is not None:

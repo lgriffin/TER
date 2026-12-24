@@ -48,13 +48,13 @@ owner's own ledger shows them (issue #43). Counts from `requirements/l*.yaml` on
 | Level | Requirements verified | Planned | Vision points done / partial / not started |
 |---|---:|---:|---:|
 | L0 Measured | 49 of 49 | 0 | 13 / 1 / 0 |
-| L1 Observed | 33 of 33 | 0 | 16 / 1 / 0 |
-| L2 Explained | 97 of 97 | 0 | 55 / 5 / 0 |
+| L1 Observed | 35 of 35 | 0 | 16 / 1 / 0 |
+| L2 Explained | 105 of 105 | 0 | 55 / 6 / 0 |
 | L3 Grounded | 35 of 35 | 0 | 25 / 23 / 0 |
 | L4 Advisory | 22 of 22 | 0 | 20 / 8 / 4 |
 | L5 Corrective | 0 of 12 | 12 | 1 / 5 / 15 |
 | L6 Learning | 11 of 19 | 8 | 1 / 4 / 14 |
-| **All** | **247 of 267** | **20** | **131 / 47 / 33** of 211 |
+| **All** | **257 of 277** | **20** | **131 / 48 / 33** of 212 |
 
 L2 includes the TER Record (TER-REC-001 to TER-REC-006), cost by activity
 class (TER-ANL-042, TER-ANL-043) and the observed shape (TER-SHP-001,
@@ -65,7 +65,10 @@ TER-SRC-031), Stage U2 of the same direction, added by
 [ADR 0008](../decisions/0008-upstream-adapters.md); see
 [otel-genai.md](otel-genai.md). L2 also includes the FOCUS SKU Price book
 (TER-ANL-045 to TER-ANL-047) and the FOCUS exporter (TER-EXP-011 to
-TER-EXP-013); see [focus.md](focus.md).
+TER-EXP-013); see [focus.md](focus.md). Stage C0 of
+[ADR 0009](../decisions/0009-the-change-as-unit-of-account.md), added on
+24 Dec 2026, counts a session's whole spend (TER-SRC-032, TER-SRC-033,
+TER-ANL-048 to TER-ANL-051, TER-REC-007 to TER-REC-010).
 
 The L6 requirements already verified are the ones that did not have to wait:
 a second harness (the GARE session source, TER-SRC-010 to TER-SRC-017) and

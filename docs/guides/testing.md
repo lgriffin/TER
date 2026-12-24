@@ -248,7 +248,7 @@ answer to schema libraries such as zod: the schema is published data, and
 | `test_readers.py` | TER-TST-003, TER-TST-002 | hypothesis-jsonschema generates documents from each schema; the reader reads them (events and ledger lines round-trip exactly) or refuses them with its own error for a rule the schema cannot state, and what it reads it writes back conforming |
 
 ```python
-@given(documents("ter.event/0.5"))
+@given(documents("ter.event/0.6"))
 def test_any_conforming_event_record_round_trips_exactly(record: Any) -> None:
     event = event_from_record(record)
     assert event_to_record(event) == record

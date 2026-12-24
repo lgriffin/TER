@@ -49,7 +49,7 @@ FUZZ = settings(
 
 @pytest.mark.req("TER-TST-003")
 @FUZZ
-@given(documents("ter.event/0.5"))
+@given(documents("ter.event/0.6"))
 def test_any_conforming_event_record_round_trips_exactly(record: Any) -> None:
     event = event_from_record(record)
     again = event_to_record(event)
@@ -172,7 +172,7 @@ _events = st.builds(
 @given(_events)
 def test_every_event_the_codec_writes_conforms(event: Event) -> None:
     record = event_to_record(event)
-    assert_conforms("ter.event/0.5", record)
+    assert_conforms("ter.event/0.6", record)
     assert event_from_record(record) == event
 
 

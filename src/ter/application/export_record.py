@@ -41,6 +41,9 @@ def record_of(
         tokenizer=tokenizer,
         detectors=detector_fingerprint(explained.analysis),
         calibration=calibration,
+        subagents=trace.subagents,
+        subagent_cost=explained.subagent_cost,
+        harness_total=trace.harness_total,
     )
 
 
@@ -83,11 +86,30 @@ def check_record(
             "usage.by_model not compared: the record was exported before TER "
             "split usage by model; export it again to join it to billing"
         )
+    if "subagents" not in claimed:
+        _drop_whole_spend(rebuilt)
+        notes.append(
+            "subagents, harness, usd_per_verified_outcome and cache-write "
+            "lifetimes not compared: the record was exported before TER "
+            "counted them; cost can differ because one-hour cache writes now "
+            "have a price of their own. Export it again to count them"
+        )
     return RecordCheck(
         same_session=named == rebuilt["integrity"]["events_digest"],
         differences=tuple(record_differences(claimed, rebuilt)),
         notes=tuple(notes),
     )
+
+
+def _drop_whole_spend(rebuilt: dict[str, Any]) -> None:
+    """Take out of ``rebuilt`` the figures added with TER-REC-007 to 009."""
+    usage = rebuilt["usage"]
+    for tokens in (usage, *usage.get("by_model", ())):
+        del tokens["cache_write_1h"], tokens["cache_write_unstated"]
+    del rebuilt["subagents"], rebuilt["harness"]
+    del rebuilt["outcome"]["usd_per_verified_outcome"]
+    if rebuilt["cost"] is not None:
+        del rebuilt["cost"]["unpriced_cache_write_1h_tokens"]
 
 
 def ter_mode_of(record: Mapping[str, Any]) -> str:

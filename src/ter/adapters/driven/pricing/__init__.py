@@ -25,6 +25,9 @@ __all__ = [
 
 PRICE_BOOK_SCHEMA = "ter.price_book/1"
 _RATE_KEYS = ("input", "output", "cache_read", "cache_write")
+#: A rate a book may leave out: tokens it would price are then unpriced
+#: (TER-ANL-049), never priced from another rate.
+_OPTIONAL_RATE_KEYS = ("cache_write_1h",)
 
 
 def parse_price_book(document: Any) -> list[PriceEntry]:
@@ -61,6 +64,7 @@ def _parse_entry(raw: Any, index: int) -> PriceEntry:
         effective_from = date.fromisoformat(raw["effective_from"])
         rates_raw = raw["rates"]
         values = {key: rates_raw[key] for key in _RATE_KEYS}
+        values |= {k: rates_raw[k] for k in _OPTIONAL_RATE_KEYS if k in rates_raw}
         for key, value in values.items():
             # bool is an int subclass; a true/false rate is a typo, not $1/$0.
             if isinstance(value, bool) or not isinstance(value, (int, float)):

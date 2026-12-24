@@ -410,6 +410,35 @@ requirements:
       wrong.
     status: verified
 
+  - id: TER-SRC-032
+    pattern: ubiquitous
+    text: >-
+      The Claude Code session source shall report each model turn's
+      cache-write tokens by cache lifetime, as five-minute and
+      one-hour counts.
+    level: L1
+    port: SessionSource
+    source_points: [212]
+    rationale: >-
+      Providers bill the two lifetimes at different rates. On the
+      owner's sessions (24 Dec 2026) 95% of the top-level cache-write
+      tokens were one-hour writes, priced as five-minute ones.
+    status: verified
+
+  - id: TER-SRC-033
+    pattern: unwanted
+    text: >-
+      If transcripts of one session repeat a model turn, then the
+      Claude Code session source shall report that turn once.
+    level: L1
+    port: SessionSource
+    source_points: [212]
+    rationale: >-
+      A subagent can start from a copy of another transcript's
+      messages: 28 message ids repeat across the owner's 61 sessions
+      (24 Dec 2026), and counting a copy charges its turn twice.
+    status: verified
+
   - id: TER-SRC-026
     pattern: ubiquitous
     text: >-

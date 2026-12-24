@@ -83,7 +83,7 @@ def test_hook_records_a_payload_into_the_event_log(cli: Cli, workdir: Path) -> N
     lines = log.read_text(encoding="utf-8").splitlines()
     assert lines
     for line in lines:
-        assert_conforms("ter.event/0.5", json.loads(line))
+        assert_conforms("ter.event/0.6", json.loads(line))
     assert any((workdir / "recordings").iterdir())
 
 

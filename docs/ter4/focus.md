@@ -140,6 +140,9 @@ refused, so a joined file is never joined twice.
 | `x_TerValueAddingCostShare`, `x_TerNecessaryCostShare`, `x_TerAvoidableCostShare`, `x_TerUncertainCostShare` | the joined Records' priced cost by activity class (whole-turn allocation, ADR 0007), as shares of their cost |
 | `x_TerVerifiedOutcomes` | joined Records with an accepted outcome |
 
+The join reads each Record's own `usage`, not its `subagents` block, so rows
+that billed subagent turns show a smaller TER share than TER counted.
+
 A row no Record joined keeps these columns empty. Uncertain cost stays in its
 own column and is never added to avoidable (ADR 0006).
 

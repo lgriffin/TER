@@ -125,7 +125,7 @@ def test_event_records_cover_both_harnesses_tools_and_usage() -> None:
 @pytest.mark.req("TER-TST-002")
 def test_every_event_record_conforms() -> None:
     for record in _event_records():
-        assert_conforms("ter.event/0.5", record)
+        assert_conforms("ter.event/0.6", record)
 
 
 @pytest.mark.req("TER-TST-002")

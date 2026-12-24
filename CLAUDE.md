@@ -1,6 +1,6 @@
 ﻿# TER Development Guidelines
 
-Last updated: 2026-10-14
+Last updated: 2026-12-24
 
 ## Active Technologies
 
@@ -101,6 +101,7 @@ Python 3.11+: Follow standard conventions. Dataclasses for models, enums for dom
 - Lean model (L2): detectors are plugins in `ter.domain.lean.detectors` (register in `DEFAULT_REGISTRY`, add a countermeasure and a follow-up measure, add unit tests with positive, negative and boundary cases). Every finding cites evidence event ids and a published `confidence_rule`; below 0.70 it is uncertain: labelled, counted as waste until verified (ADR 0006), never a trigger for intervention. Thresholds are structural, never token counts; iteration that converges is never rework. See `docs/ter4/l2-explained.md` and ADR 0004.
 - Control charts (P201): XmR limits and rules in `ter.domain.lean.control`, limits files through the `ControlLimitsSource` port, page in `reports/control.py`. Only unfavourable signals on ratio or count measures fire; token totals never do. See `docs/ter4/control-charts.md`.
 - The TER Record (ADR 0007): `ter.domain.ter_record.build_record` is a pure function of the A3, the events and the judged samples (`src/ter/data/calibration.json`, `CalibrationSource` port). It never carries content: a new field is an identifier, a count or a digest, and its schema stays closed. See `docs/ter4/record.md`.
+- The whole spend (ADR 0009, stage C0): a session's `cost` is its own turns; subagent turns are counted and priced in the Record's `subagents` block and never analysed. Cache writes are priced by lifetime, and a rate, a lifetime or a dated model id the data does not name is counted or marked estimated, never inferred.
 - See `docs/ter4/architecture.md` and `docs/decisions/`.
 - Upstream adapters (ADR 0008): every surface past the Record is an adapter reading or writing files by a pinned version (OpenTelemetry GenAI conventions, FOCUS), never an SDK. A new convention or FOCUS version is added to the adapter's known list with fixtures, never read by guess. The MCP server (`adapters/driving/mcp_server.py`) speaks the protocol by pinned version, offers read-only tools only, and refuses running sessions and paths outside its roots below L5. The conformance kit (`adapters/driving/conformance.py`) holds the generic obligations of the SessionSource and PriceBook contract suites: a new generic obligation goes there, so the suites and the kit stay one list. See `docs/ter4/otel-genai.md`, `docs/ter4/focus.md`, `docs/ter4/mcp.md` and `docs/ter4/conformance.md`.
 - Visual reports: renderers in `ter.adapters.driving.reports` (`svg.py`, `html.py`, colours only in `palette.py`) read the `ter.domain.report.SessionReport` view-model; `reports/ter3.py` (`from_ter_result`) is the only piece that reads `TERResult`. `ter_calculator.charts` delegates to these primitives. Rendered output is frozen in `tests/golden/snapshots/report/`. See `docs/ter4/reports.md`.

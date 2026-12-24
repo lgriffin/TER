@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from dataclasses import dataclass, field, replace
 from collections.abc import Mapping
@@ -26,10 +27,12 @@ from ....domain.events import (
     Event,
     EventId,
     EventKind,
+    HarnessTotal,
     MetadataRecord,
     Provenance,
     SessionFormatError,
     SessionTrace,
+    SubagentTurns,
     TokenUsage,
     ToolCall,
     UnrecognisedRecord,
@@ -177,10 +180,10 @@ class ClaudeCodeJsonlSource:
             )
             if record_uuid is None:
                 continue
-            model, cache_reported, harness = _meta(message, usage_meta)
+            facts, harness = _facts(message, usage_meta)
             # A message the harness wrote itself (TER-ANL-044) is no model
             # turn: its text is the system's, and it carries no usage.
-            usage = None if harness else _usage(message.usage, model, cache_reported)
+            usage = None if harness else _usage(message.usage, facts)
             for index, block in enumerate(message.content_blocks):
                 kind, actor = _classify(message.role, block.block_type)
                 if kind is None or actor is None:
@@ -231,6 +234,7 @@ class ClaudeCodeJsonlSource:
                 usage = None
                 previous = event_id
         flush_queued(None)
+        subagents = _subagent_turns(path, scan.message_ids)
 
         return SessionTrace(
             session_id=session.session_id,
@@ -243,6 +247,12 @@ class ClaudeCodeJsonlSource:
             ),
             unrecognised=scan.unrecognised,
             metadata=scan.metadata,
+            subagents=subagents,
+            harness_total=_harness_total(
+                scan,
+                ran=any(e.usage is not None for e in events)
+                or (subagents is not None and bool(subagents.turns)),
+            ),
         )
 
 
@@ -278,11 +288,23 @@ def _event_id(
     return event_id
 
 
-#: Usage facts the TER 3 loader drops, by source line: the model named on the
-#: record and whether its usage block carried any cache field.
-_UsageMeta = dict[int, tuple[str | None, bool]]
+@dataclass(frozen=True)
+class _UsageFacts:
+    """Usage facts of one record that the TER 3 loader drops."""
+
+    model: str | None = None
+    #: Whether its usage block carried any cache field.
+    cache: bool = False
+    #: Cache-write tokens of the one-hour lifetime (TER-SRC-032); None when
+    #: the block does not split its cache writes by lifetime.
+    one_hour: int | None = None
+
+
+#: By source line.
+_UsageMeta = dict[int, _UsageFacts]
 
 _CACHE_KEYS = ("cache_creation_input_tokens", "cache_read_input_tokens")
+_LIFETIME_KEYS = ("ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens")
 
 
 @dataclass(frozen=True)
@@ -301,6 +323,11 @@ class _Scan:
     prompts: tuple[_QueuedPrompt, ...]
     #: Digests of the images a tool result returned, by ``tool_use_id``.
     images: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    #: The provider's ids of the assistant messages, for telling a subagent's
+    #: own turns from ones it repeats (TER-SRC-033).
+    message_ids: frozenset[str] = frozenset()
+    #: The last ``cost-state`` record's total, and whether it covers the file.
+    harness_total: HarnessTotal | None = None
 
 
 #: How a redacted corpus keeps a dropped image (:mod:`.redaction`).
@@ -349,6 +376,8 @@ def _scan(path: Path) -> _Scan:
     meta: _UsageMeta = {}
     prompts: list[_QueuedPrompt] = []
     images: dict[str, tuple[str, ...]] = {}
+    message_ids: set[str] = set()
+    total: HarnessTotal | None = None
     with open(path, encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, 1):
             if not line.strip():
@@ -358,6 +387,9 @@ def _scan(path: Path) -> _Scan:
                 found.append(UnrecognisedRecord(line_number, type(record).__name__))
                 continue
             record_type = str(record.get("type", ""))
+            if record_type == COST_STATE:
+                # A running total: the last one stands (TER-REC-008).
+                total = _cost_state(record) or total
             if record_type in METADATA_TYPES:
                 prompt = _queued_prompt(line_number, record)
                 if prompt is not None:
@@ -376,11 +408,82 @@ def _scan(path: Path) -> _Scan:
             images.update(_result_images(message.get("content")))
             usage = message.get("usage")
             model = message.get("model")
-            meta[line_number] = (
+            meta[line_number] = _UsageFacts(
                 model if isinstance(model, str) and model else None,
                 isinstance(usage, dict) and any(k in usage for k in _CACHE_KEYS),
+                _one_hour(usage),
             )
-    return _Scan(tuple(found), tuple(metadata), meta, tuple(prompts), images)
+            if record_type == "assistant" and model != HARNESS_MODEL:
+                message_ids.add(_message_id(record, message, line_number))
+                if total is not None:
+                    total = replace(total, complete=False)
+    return _Scan(
+        tuple(found),
+        tuple(metadata),
+        meta,
+        tuple(prompts),
+        images,
+        frozenset(message_ids),
+        total,
+    )
+
+
+#: Claude Code's own running account of the session's cost.
+COST_STATE = "cost-state"
+
+
+def _cost_state(record: Mapping[str, Any]) -> HarnessTotal | None:
+    """The total a ``cost-state`` record states, None when it states none."""
+    usd = record.get("totalCostUSD")
+    if isinstance(usd, bool) or not isinstance(usd, int | float):
+        return None
+    if not math.isfinite(usd) or usd < 0:
+        return None
+    return HarnessTotal(
+        float(usd), complete=record.get("hasUnknownModelCost") is not True
+    )
+
+
+def _harness_total(scan: _Scan, *, ran: bool) -> HarnessTotal | None:
+    """The harness's total; a total of zero for a session whose models ran is
+    one the harness never filled in, so it is no total."""
+    total = scan.harness_total
+    return None if total is not None and total.usd == 0 and ran else total
+
+
+def _count(value: object) -> int:
+    """A token count; anything that is not one reads as 0, as absent."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return 0
+    return value
+
+
+def _one_hour(usage: object) -> int | None:
+    """One-hour cache-write tokens of a usage block, None when it does not say.
+
+    The block's ``cache_creation`` splits ``cache_creation_input_tokens`` by
+    lifetime. A split that does not add up to it is not believed.
+    """
+    split = usage.get("cache_creation") if isinstance(usage, dict) else None
+    if not isinstance(usage, dict) or not isinstance(split, dict):
+        return None
+    if not any(key in split for key in _LIFETIME_KEYS):
+        return None
+    five_minutes, one_hour = (_count(split.get(key)) for key in _LIFETIME_KEYS)
+    if five_minutes + one_hour != _count(usage.get("cache_creation_input_tokens")):
+        return None
+    return one_hour
+
+
+def _message_id(
+    record: Mapping[str, Any], message: Mapping[str, Any], line: int
+) -> str:
+    """What names the model turn a record belongs to: the provider's message
+    id, else the request's, else the record itself."""
+    for value in (message.get("id"), record.get("requestId"), record.get("uuid")):
+        if isinstance(value, str) and value:
+            return value
+    return f"line:{line}"
 
 
 def _queued_prompt(line: int, record: dict[str, object]) -> _QueuedPrompt | None:
@@ -405,8 +508,8 @@ def _timestamp(value: object) -> datetime | None:
         return None
 
 
-def _meta(message: Message, meta: _UsageMeta) -> tuple[str | None, bool, bool]:
-    """The model, cache-field presence and harness origin of a message.
+def _facts(message: Message, meta: _UsageMeta) -> tuple[_UsageFacts, bool]:
+    """The usage facts of a message, and whether the harness wrote it.
 
     Read over its merged records. A message is the harness's own only when
     every record that names a model names :data:`HARNESS_MODEL`, so a real
@@ -414,14 +517,17 @@ def _meta(message: Message, meta: _UsageMeta) -> tuple[str | None, bool, bool]:
     """
     models: list[str] = []
     cache = False
+    one_hour: int | None = None
     for line in message.source_lines:
-        line_model, line_cache = meta.get(line, (None, False))
-        if line_model is not None:
-            models.append(line_model)
-        cache = cache or line_cache
+        facts = meta.get(line, _UsageFacts())
+        if facts.model is not None:
+            models.append(facts.model)
+        cache = cache or facts.cache
+        # Copies of one message repeat its usage; the first that says stands.
+        one_hour = facts.one_hour if one_hour is None else one_hour
     real = [m for m in models if m != HARNESS_MODEL]
     model = real[0] if real else (models[0] if models else None)
-    return model, cache, bool(models) and not real
+    return _UsageFacts(model, cache, one_hour), bool(models) and not real
 
 
 def _classify(role: str, block_type: str) -> tuple[EventKind | None, Actor | None]:
@@ -478,9 +584,7 @@ def _tool(block: ContentBlock, requests: dict[str, ToolCall]) -> ToolCall | None
 HARNESS_MODEL = "<synthetic>"
 
 
-def _usage(
-    usage: LegacyUsage | None, model: str | None, cache_reported: bool
-) -> TokenUsage | None:
+def _usage(usage: LegacyUsage | None, facts: _UsageFacts) -> TokenUsage | None:
     if usage is None:
         return None
     return TokenUsage(
@@ -488,9 +592,66 @@ def _usage(
         output_tokens=usage.output_tokens,
         cache_creation_tokens=usage.cache_creation_input_tokens,
         cache_read_tokens=usage.cache_read_input_tokens,
-        model=model,
-        cache_reported=cache_reported,
+        model=facts.model,
+        cache_reported=facts.cache,
+        cache_creation_1h_tokens=facts.one_hour,
     )
+
+
+def _subagent_turns(path: Path, own: frozenset[str]) -> SubagentTurns | None:
+    """The model turns of every subagent transcript of the session at ``path``.
+
+    A running subagent's turns count too: they are already spent. A subagent
+    can start from a copy of another transcript's messages, so a turn is
+    known by its message id: one the session itself holds (``own``) is left
+    out, and one several subagents hold counts once, from the copy that
+    reports the most output (TER-SRC-033). A line that is not a record is
+    counted and passed over: a subagent killed mid-write leaves one.
+    """
+    agents = subagent_transcripts(path)
+    if not agents:
+        return None
+    turns: dict[str, TokenUsage] = {}
+    unread = 0
+    for agent_id, agent_path in agents.items():
+        with open(agent_path, encoding="utf-8", errors="replace") as handle:
+            for line_number, line in enumerate(handle, 1):
+                if not line.strip():
+                    continue
+                try:
+                    record = json.loads(line)
+                except (ValueError, RecursionError):
+                    record = None
+                if not isinstance(record, dict):
+                    unread += 1
+                    continue
+                message = record.get("message")
+                if record.get("type") != "assistant" or not isinstance(message, dict):
+                    continue
+                usage = message.get("usage")
+                model = message.get("model")
+                if not isinstance(usage, dict) or model == HARNESS_MODEL:
+                    continue
+                key = _message_id(record, message, line_number)
+                if key in own:
+                    continue
+                if key.startswith("line:"):
+                    key = f"{agent_id}:{key}"
+                turn = TokenUsage(
+                    input_tokens=_count(usage.get("input_tokens")),
+                    output_tokens=_count(usage.get("output_tokens")),
+                    cache_creation_tokens=_count(
+                        usage.get("cache_creation_input_tokens")
+                    ),
+                    cache_read_tokens=_count(usage.get("cache_read_input_tokens")),
+                    model=model if isinstance(model, str) and model else None,
+                    cache_reported=any(k in usage for k in _CACHE_KEYS),
+                    cache_creation_1h_tokens=_one_hour(usage),
+                )
+                held = turns.get(key)
+                if held is None or turn.output_tokens > held.output_tokens:
+                    turns[key] = turn
+    return SubagentTurns(len(agents), tuple(turns.values()), unread)
 
 
 def _lines(message: Message, block: ContentBlock) -> tuple[int, ...]:
@@ -561,7 +722,9 @@ def _chained(events: list[Event]) -> tuple[Event, ...]:
 
 
 def _numbered(path: Path) -> list[tuple[int, Mapping[str, Any]]]:
-    with open(path, encoding="utf-8") as handle:
+    # A subagent killed mid-write can leave a torn character; it damages its
+    # own line, not the session.
+    with open(path, encoding="utf-8", errors="replace") as handle:
         return [
             (line_number, record)
             for line_number, line in enumerate(handle, 1)

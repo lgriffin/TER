@@ -1139,6 +1139,58 @@ requirements:
       and shown, a guessed one is not.
     status: verified
 
+  - id: TER-ANL-048
+    pattern: ubiquitous
+    text: >-
+      The costing shall price one-hour cache-write tokens at the price
+      book's one-hour write rate.
+    level: L2
+    source_points: [212]
+    rationale: >-
+      A one-hour write costs twice the input price, a five-minute one
+      1.25 times it. One rate for both understated the owner's 61
+      sessions by $76.78.
+    status: verified
+
+  - id: TER-ANL-049
+    pattern: unwanted
+    text: >-
+      If a price book entry carries no one-hour write rate, then the
+      costing shall count the turn's one-hour cache-write tokens as
+      unpriced.
+    level: L2
+    source_points: [212]
+    rationale: >-
+      A FOCUS price file names no cache lifetime. A missing rate is
+      counted and shown, never derived from another one.
+    status: verified
+
+  - id: TER-ANL-050
+    pattern: unwanted
+    text: >-
+      If a turn's source states no lifetime for its cache writes, then
+      the costing shall price them at the five-minute rate and mark
+      the cost as estimated.
+    level: L2
+    source_points: [212]
+    rationale: >-
+      Five minutes is the lifetime a write has unless asked, but which
+      one it had is a guess that can be 60% low.
+    status: verified
+
+  - id: TER-ANL-051
+    pattern: unwanted
+    text: >-
+      If a model turn names a dated model id that the price book does
+      not name, then the costing shall count the turn as unpriced.
+    level: L2
+    source_points: [212]
+    rationale: >-
+      A dated id can carry another price than its family. The price
+      book names each dated id it prices, so the link is data with a
+      source and never a guess from the name's shape.
+    status: verified
+
   - id: TER-EXP-011
     pattern: ubiquitous
     text: >-
@@ -1277,4 +1329,57 @@ requirements:
     rationale: >-
       Tokens per verified outcome needs a verdict; without one, any figure
       would be invented.
+    status: verified
+
+  - id: TER-REC-007
+    pattern: event-driven
+    text: >-
+      When a session has subagent transcripts, the record exporter
+      shall report their model turns, usage and cost apart from the
+      session's own.
+    level: L2
+    source_points: [212]
+    rationale: >-
+      Subagent turns were 54% of the spend on the owner's 61 sessions
+      and no Record counted them. They stay apart because no detector
+      analyses them.
+    status: verified
+
+  - id: TER-REC-008
+    pattern: event-driven
+    text: >-
+      When the source holds the harness's own cost total for a
+      session, the record exporter shall report that total and the
+      share of it that the record's priced usage reaches.
+    level: L2
+    source_points: [212]
+    rationale: >-
+      A reader must see how much of the session a Record covers. The
+      harness's total is the only independent figure in a transcript.
+    status: verified
+
+  - id: TER-REC-009
+    pattern: event-driven
+    text: >-
+      When the outcome is accepted and the session is priced, the
+      record exporter shall report the cost per verified outcome,
+      subagent turns included.
+    level: L2
+    source_points: [212]
+    rationale: >-
+      Tokens per verified outcome says nothing of what the outcome
+      cost, and a cost without its subagents would leave out most of
+      some sessions.
+    status: verified
+
+  - id: TER-REC-010
+    pattern: unwanted
+    text: >-
+      If the harness's own cost total does not cover the whole
+      session, then the record exporter shall report no share of it.
+    level: L2
+    source_points: [212]
+    rationale: >-
+      A total written before the last model turn, or with a model the
+      harness could not price, would overstate the share reached.
     status: verified

@@ -27,12 +27,14 @@ names and every figure matches, 1 when not, 2 when either cannot be read.
 | `produced_by` | event schema, tokenizer, detector fingerprint, TER 3 method | the run |
 | `session` | hashed id, source format, event count, record coverage, usage limits | `SessionTrace` |
 | `join` | models, charge period (the session date); principal, credential and conversation stay null | the source |
-| `usage` | model turns and provider tokens: input, cache read, cache write, output, in all and by model (`by_model`, for the FOCUS join) | `TokenUsage` on each turn |
+| `usage` | model turns and provider tokens: input, cache read, cache write, output, in all and by model (`by_model`, for the FOCUS join); cache writes with their one-hour part and the part of no stated lifetime. The session's own turns only | `TokenUsage` on each turn |
 | `work` | generated and context tokens, tokens by activity class, waste tokens, flow efficiency by tokens and by time, TER | the L2 scorecard |
 | `findings` | per detector: waste, kind, counts, confidence range, avoidable and uncertain tokens, evidence events, judged samples | findings and `ter/data/calibration.json` |
-| `outcome` | verdict and check counts, generated tokens per verified outcome; `unknown` with no evidence | `ter.domain.outcome` |
+| `outcome` | verdict and check counts, generated tokens and cost per verified outcome; `unknown` with no evidence | `ter.domain.outcome` |
 | `shape` | intents, model turns per intent, agent depth, observed Big-T class | [observed shape](l2-explained.md#observed-shape) |
-| `cost` | session cost by token type and by activity class, whole turn and output only, with every estimate reason; null without prices | [cost by activity class](l2-explained.md#context-inventory-and-dated-cost) |
+| `cost` | session cost by token type and by activity class, whole turn and output only, with every estimate reason; null without prices. The session's own turns only | [cost by activity class](l2-explained.md#context-inventory-and-dated-cost) |
+| `subagents` | transcripts, model turns, usage and cost of the session's subagents; null when it has none | `SubagentTurns` on the trace |
+| `harness` | the harness's own cost total, whether it covers the session, and the share of it TER prices; null when the source holds none | Claude Code's last `cost-state` record |
 | `integrity` | digests of the event stream and the evidence graph | the events and the graph |
 
 ## Rules
@@ -53,6 +55,23 @@ names and every figure matches, 1 when not, 2 when either cannot be read.
   precision. The samples are data in `src/ter/data/calibration.json`
   (`ter.calibration/1`), read through the `CalibrationSource` port.
 - **No outcome, no per-outcome figure** (TER-REC-006).
+- **The whole spend** (TER-REC-007 to TER-REC-010,
+  [ADR 0009](../decisions/0009-the-change-as-unit-of-account.md)). A
+  subagent's turns sit in its own transcript, so they are reported in
+  `subagents`, priced on the session's date, and add to `cost` to give the
+  session's spend. A turn that several transcripts repeat counts once
+  (TER-SRC-033). No detector reads them, so their `by_activity_class` is
+  null. `harness.priced_share` is that spend over the harness's own total. It
+  is null when a model turn follows the total or the harness met a model it
+  could not price, and it can pass 1. A total of zero for a session whose
+  models ran is read as no total. `usd_per_verified_outcome` is the whole
+  spend of an accepted session, and null when no turn was priced.
+- **Cache writes by lifetime** (TER-SRC-032, TER-ANL-048 to TER-ANL-050). A
+  one-hour write costs twice the input price and a five-minute one 1.25 times
+  it. Writes of no stated lifetime are priced as five-minute ones and mark
+  the cost `no-cache-lifetime`. When a price has no one-hour rate, as in a
+  FOCUS price file, those tokens are counted in
+  `unpriced_cache_write_1h_tokens` and left out of the cost.
 - **Recomputable** (TER-REC-005). The events digest ties a record to the
   session it was built from; `verify` rebuilds it from there.
 
@@ -70,6 +89,13 @@ turns it consumed. The synthetic usage was written by hand, so only the gap
 matters, and whether it holds is a question for real sessions.
 
 ## The first real run (25 Nov 2026)
+
+> **Corrected 24 Dec 2026.** The dollar figures in this section count each
+> session's own transcript, with every cache write at the five-minute rate.
+> Priced by lifetime the rerun's $869.92 is $946.70, and with subagent
+> transcripts $2,056.56. The waste share of 3.1% is of what was counted then.
+> "No turn was unpriced" held for top-level transcripts only: subagent turns
+> name dated model ids the book did not hold.
 
 The owner exported Records for 61 of his own Claude Code sessions (top-level
 sessions only; the records stay on his PC). Every export succeeded. Only 7

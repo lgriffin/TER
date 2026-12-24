@@ -3609,3 +3609,40 @@ points:
       - 'test: tests/unit/test_ter4_conformance.py'
       - 'test: tests/contract/test_session_source.py'
       - 'test: tests/contract/test_price_book.py'
+
+  - id: P212
+    text: >-
+      Count a session's whole spend: subagent turns, cache writes by their
+      lifetime and dated model ids, set beside the harness's own total, so
+      every figure built on session cost starts from all of it.
+    level: L2
+    kind: capability
+    status: partial
+    origin:
+      source: TER project
+      ref: "What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009)"
+      author: Leigh Griffin
+    definition_of_done:
+      - >-
+        A Record prices five-minute and one-hour cache writes at their own
+        rates, reports subagent turns in a block of their own with each turn
+        counted once, and gives cost per verified outcome.
+      - >-
+        A Record states the harness's own total where the transcript holds
+        one, and the share of it that priced usage reaches.
+      - >-
+        On the owner's 61 sessions priced usage reaches at least 85% of the
+        harness's total and no model turn is unpriced.
+    rules:
+      - TER-SRC-032
+      - TER-SRC-033
+      - TER-ANL-048
+      - TER-ANL-049
+      - TER-ANL-050
+      - TER-ANL-051
+      - TER-REC-007
+      - TER-REC-008
+      - TER-REC-009
+      - TER-REC-010
+    verification:
+      - 'test: tests/unit/test_ter4_whole_spend.py'

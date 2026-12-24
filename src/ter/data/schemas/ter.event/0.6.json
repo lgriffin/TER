@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "urn:ter:schema:ter.event/0.5",
-  "title": "ter.event/0.5",
+  "$id": "urn:ter:schema:ter.event/0.6",
+  "title": "ter.event/0.6",
   "description": "One normalised event of an agent session, as an event log writes it (one JSON object per line). Written by ter.adapters.driven.event_log.codec.event_to_record; read by event_from_record.",
   "type": "object",
   "additionalProperties": false,
@@ -21,7 +21,7 @@
   ],
   "properties": {
     "schema": {
-      "const": "ter.event/0.5"
+      "const": "ter.event/0.6"
     },
     "id": {
       "$ref": "#/definitions/event_id"
@@ -186,7 +186,8 @@
             "cache_creation_tokens",
             "cache_read_tokens",
             "model",
-            "cache_reported"
+            "cache_reported",
+            "cache_creation_1h_tokens"
           ],
           "properties": {
             "input_tokens": {
@@ -209,6 +210,14 @@
             },
             "cache_reported": {
               "type": "boolean"
+            },
+            "cache_creation_1h_tokens": {
+              "description": "The part of cache_creation_tokens written with the one-hour lifetime; null when the source does not state lifetimes.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
             }
           }
         },

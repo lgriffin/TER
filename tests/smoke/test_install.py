@@ -56,7 +56,7 @@ def _subcommands(usage: str) -> set[str]:
 
 @pytest.mark.req("TER-TST-006")
 def test_versions(cli: Cli) -> None:
-    assert "ter.event/0.5" in cli.ter4("--version").ok().out
+    assert "ter.event/0.6" in cli.ter4("--version").ok().out
     assert cli.ter("--version").ok().out.strip()
     assert cli.ter_req("--help").ok().out
 

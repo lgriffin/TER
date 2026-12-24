@@ -43,16 +43,24 @@ class UnknownModelError(KeyError):
 
 @dataclass(frozen=True, slots=True)
 class Rates:
-    """Per-million-token prices in USD for one model."""
+    """Per-million-token prices in USD for one model.
+
+    ``cache_write`` is the price of a write with the default five-minute
+    lifetime. ``cache_write_1h`` is that of a one-hour write, None when the
+    price's source gives none: it is never derived from another rate.
+    """
 
     input: float
     output: float
     cache_read: float
     cache_write: float
+    cache_write_1h: float | None = None
 
     def __post_init__(self) -> None:
-        for name in ("input", "output", "cache_read", "cache_write"):
+        for name in ("input", "output", "cache_read", "cache_write", "cache_write_1h"):
             value = getattr(self, name)
+            if name == "cache_write_1h" and value is None:
+                continue
             if not math.isfinite(value) or value < 0:
                 raise ValueError(f"Rate {name} must be finite and >= 0, got {value}")
 
@@ -64,12 +72,17 @@ class Rates:
 
 @dataclass(frozen=True, slots=True)
 class TokenCounts:
-    """Billed token counts for a session or turn."""
+    """Billed token counts for a session or turn.
+
+    ``cache_write`` leaves out the one-hour writes, which ``cache_write_1h``
+    counts.
+    """
 
     input: int = 0
     output: int = 0
     cache_read: int = 0
     cache_write: int = 0
+    cache_write_1h: int = 0
 
 
 def token_cost(tokens: int, rate_per_mtok: float) -> float:
@@ -78,12 +91,20 @@ def token_cost(tokens: int, rate_per_mtok: float) -> float:
 
 
 def usage_cost(counts: TokenCounts, rates: Rates) -> float:
-    """Dollar cost of a usage record: input, output, cache reads and writes."""
+    """Dollar cost of a usage record: input, output, cache reads and writes.
+
+    Raises:
+        ValueError: If it counts one-hour cache writes and ``rates`` has no
+            price for them.
+    """
+    if counts.cache_write_1h and rates.cache_write_1h is None:
+        raise ValueError("these rates have no one-hour cache-write price")
     return (
         token_cost(counts.input, rates.input)
         + token_cost(counts.output, rates.output)
         + token_cost(counts.cache_read, rates.cache_read)
         + token_cost(counts.cache_write, rates.cache_write)
+        + token_cost(counts.cache_write_1h, rates.cache_write_1h or 0.0)
     )
 
 
