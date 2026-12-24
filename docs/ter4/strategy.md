@@ -39,22 +39,24 @@ A level is two things at once ([architecture](architecture.md#maturity-levels)):
 | L5 | Corrective | Calibration on labelled data and benchmarks decides which waste categories may be corrected, and corrective actions are opt-in | Annotations, agreement and per-category precision and recall with confidence intervals; benchmark comparisons with confidence intervals |
 | L6 | Learning | The loop closes: policies are scored and suspended from ledger outcomes, controlled experiments run, research datasets are published; more than one harness | Experiments assigned by recorded seed; every figure reproducible from recorded data; policies without effect suspended |
 
-## Where TER is now: L0 to L4 met
+## Where TER is now
 
-Every requirement at L0, L1, L2, L3 and L4 is verified by a passing, tagged
-test. L4's vision points that need real advisory use stay partial until the
+Every requirement at L0 to L4 is verified by a passing, tagged test. L1 and
+L2 were open for part of 24 Dec 2026, from when
+[ADR 0009](../decisions/0009-the-change-as-the-unit-of-account.md) entered the
+requirements of Stage C0 until its code landed. L4's vision points that need real advisory use stay partial until the
 owner's own ledger shows them (issue #43). Counts from `requirements/l*.yaml` on this commit:
 
 | Level | Requirements verified | Planned | Vision points done / partial / not started |
 |---|---:|---:|---:|
 | L0 Measured | 49 of 49 | 0 | 13 / 1 / 0 |
 | L1 Observed | 35 of 35 | 0 | 16 / 1 / 0 |
-| L2 Explained | 105 of 105 | 0 | 56 / 5 / 0 |
+| L2 Explained | 105 of 105 | 0 | 58 / 5 / 0 |
 | L3 Grounded | 35 of 35 | 0 | 25 / 23 / 0 |
 | L4 Advisory | 22 of 22 | 0 | 20 / 8 / 4 |
 | L5 Corrective | 0 of 12 | 12 | 1 / 5 / 15 |
 | L6 Learning | 11 of 19 | 8 | 1 / 4 / 14 |
-| **All** | **257 of 277** | **20** | **132 / 47 / 33** of 212 |
+| **All** | **257 of 277** | **20** | **134 / 47 / 33** of 214 |
 
 L2 includes the TER Record (TER-REC-001 to TER-REC-006), cost by activity
 class (TER-ANL-042, TER-ANL-043) and the observed shape (TER-SHP-001,
@@ -66,7 +68,7 @@ TER-SRC-031), Stage U2 of the same direction, added by
 [otel-genai.md](otel-genai.md). L2 also includes the FOCUS SKU Price book
 (TER-ANL-045 to TER-ANL-047) and the FOCUS exporter (TER-EXP-011 to
 TER-EXP-013); see [focus.md](focus.md). Stage C0 of
-[ADR 0009](../decisions/0009-the-change-as-unit-of-account.md), added on
+[ADR 0009](../decisions/0009-the-change-as-the-unit-of-account.md), added on
 24 Dec 2026, counts a session's whole spend (TER-SRC-032, TER-SRC-033,
 TER-ANL-048 to TER-ANL-051, TER-REC-007 to TER-REC-010).
 

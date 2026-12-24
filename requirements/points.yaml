@@ -3612,9 +3612,8 @@ points:
 
   - id: P212
     text: >-
-      Count a session's whole spend: subagent turns, cache writes by their
-      lifetime and dated model ids, set beside the harness's own total, so
-      every figure built on session cost starts from all of it.
+      Count everything a session paid for: its subagents' model turns, and
+      its cache writes at the rate of the lifetime they were billed for.
     level: L2
     kind: capability
     status: done
@@ -3624,15 +3623,12 @@ points:
       author: Leigh Griffin
     definition_of_done:
       - >-
-        A Record prices five-minute and one-hour cache writes at their own
-        rates, reports subagent turns in a block of their own with each turn
-        counted once, and gives cost per verified outcome.
+        Each Claude Code model turn carries its five-minute and one-hour
+        cache-write tokens, and each kind is priced at its own rate or
+        counted as unpriced.
       - >-
-        A Record states the harness's own total where the transcript holds
-        one, and the share of it that priced usage reaches.
-      - >-
-        On the owner's 61 sessions priced usage reaches at least 85% of the
-        harness's total and no model turn is unpriced.
+        A session's TER Record reports its subagents' model turns, usage and
+        cost in a block apart from the session's own.
     rules:
       - TER-SRC-032
       - TER-SRC-033
@@ -3641,8 +3637,46 @@ points:
       - TER-ANL-050
       - TER-ANL-051
       - TER-REC-007
+    verification:
+      - 'test: tests/unit/test_ter4_whole_spend.py'
+
+  - id: P213
+    text: >-
+      Say how much of the harness's own cost total a TER Record reaches, so
+      a reader can see what the Record did not count.
+    level: L2
+    kind: capability
+    status: done
+    origin:
+      source: TER project
+      ref: "What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009)"
+      author: Leigh Griffin
+    definition_of_done:
+      - >-
+        Where Claude Code recorded its own cost total, the Record reports the
+        total and the share of it the Record's priced usage reaches.
+    rules:
       - TER-REC-008
-      - TER-REC-009
       - TER-REC-010
+    verification:
+      - 'test: tests/unit/test_ter4_whole_spend.py'
+
+  - id: P214
+    text: >-
+      Report what a verified outcome cost in money, beside the tokens it
+      took.
+    level: L2
+    kind: capability
+    status: done
+    origin:
+      source: TER project
+      ref: "What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009)"
+      author: Leigh Griffin
+    definition_of_done:
+      - >-
+        A priced session with an accepted outcome reports its cost per
+        verified outcome, its subagents' cost included; any other session reports none.
+    rules:
+      - TER-REC-009
     verification:
       - 'test: tests/unit/test_ter4_whole_spend.py'

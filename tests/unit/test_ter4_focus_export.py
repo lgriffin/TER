@@ -423,9 +423,9 @@ def test_a_file_already_joined_is_refused(tmp_path: Path, record: Path) -> None:
     [
         "not json",
         json.dumps({"schema": "other"}),
-        json.dumps({"schema": "ter.record/0.1", "usage": {}}),
-        json.dumps({"schema": "ter.record/0.1", "usage": {"by_model": [1]}}),
-        json.dumps({"schema": "ter.record/0.1", "usage": {"by_model": [{"model": 3}]}}),
+        json.dumps({"schema": "ter.record/0.2", "usage": {}}),
+        json.dumps({"schema": "ter.record/0.2", "usage": {"by_model": [1]}}),
+        json.dumps({"schema": "ter.record/0.2", "usage": {"by_model": [{"model": 3}]}}),
     ],
     ids=["text", "other-schema", "no-by-model", "not-object", "model-not-string"],
 )

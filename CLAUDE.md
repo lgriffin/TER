@@ -70,7 +70,7 @@ python -m ter policy shadow policies.json <sessions> --ledger DIR --judge j.csv 
 python -m ter hook --event-log DIR --advise policies.json [--ledger DIR] [--limits limits.json]  # L4 live advice on Stop (systemMessage only); --limits lets policies name control signals
 python -m ter policy effectiveness --ledger DIR [--json FILE]  # L4: did the advice help? flags policies to recalibrate
 ter a3 <session.jsonl> --limits limits.json --html a3.html  # A3 with the session placed against its limits
-python -m ter record export <session.jsonl> --out r.json  # content-free ter.record/0.1 (ADR 0007)
+python -m ter record export <session.jsonl> --out r.json  # content-free ter.record/0.2 (ADR 0007)
 python -m ter record verify r.json <session.jsonl>        # rebuild it from the session, list differences
 python -m ter record export spans.json                     # any command reads an OpenTelemetry GenAI span export too (ADR 0008)
 python -m ter record export s.jsonl --prices sku_price.csv # price from a FOCUS 1.5 SKU Price file (--price-details cost_and_usage.csv for its token labels)

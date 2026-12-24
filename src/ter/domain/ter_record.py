@@ -1,6 +1,6 @@
 """The TER Record: a portable, content-free efficiency record of one session.
 
-ADR 0007. One JSON object (``ter.record/0.1``) per session says what was
+ADR 0007. One JSON object (``ter.record/0.2``) per session says what was
 consumed, what it did, what was verified and how sure TER is, so a billing
 or telemetry pipeline can join efficiency without reading the session. It
 is built here, by a pure function of an A3 report (the analysis, its cost
@@ -48,13 +48,19 @@ from .lean.model import FindingKind
 from .outcome import CheckStatus
 
 __all__ = [
+    "FIRST_RECORD_SCHEMA",
+    "READABLE_RECORD_SCHEMAS",
     "RECORD_SCHEMA",
     "build_record",
     "events_digest",
     "record_differences",
 ]
 
-RECORD_SCHEMA = "ter.record/0.1"
+RECORD_SCHEMA = "ter.record/0.2"
+#: Counts the session's own turns only, with one figure for all cache writes.
+FIRST_RECORD_SCHEMA = "ter.record/0.1"
+#: The versions a reader accepts (ADR 0009).
+READABLE_RECORD_SCHEMAS = (FIRST_RECORD_SCHEMA, RECORD_SCHEMA)
 
 #: How the cost was split among activity classes (ADR 0007, TER-ANL-042).
 ALLOCATION = "whole-turn-by-generated-tokens"
@@ -332,7 +338,7 @@ def build_record(
     subagent_cost: TurnsCost | None = None,
     harness_total: HarnessTotal | None = None,
 ) -> dict[str, object]:
-    """The ``ter.record/0.1`` object of one analysed session (TER-REC-001).
+    """The ``ter.record/0.2`` object of one analysed session (TER-REC-001).
 
     ``events`` are the session's events as read (for the digest), ``source``
     and ``coverage`` the source's format and record coverage, ``tokenizer``

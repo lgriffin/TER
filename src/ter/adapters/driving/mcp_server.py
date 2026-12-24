@@ -141,7 +141,7 @@ TOOLS: tuple[dict[str, Any], ...] = (
         "name": "session_record",
         "title": "TER Record of a session",
         "description": (
-            "The content-free ter.record/0.1 of an ended session: counts, "
+            "The content-free ter.record/0.2 of an ended session: counts, "
             "classes, cost and digests, no prompt or file content (as "
             "`python -m ter record export`)."
         ),

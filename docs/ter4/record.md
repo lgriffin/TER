@@ -1,12 +1,14 @@
 # The TER Record
 
-A TER Record is one JSON object (`ter.record/0.1`) per session: what was
+A TER Record is one JSON object (`ter.record/0.2`) per session: what was
 consumed, what it did, what was verified and how sure TER is. It carries no
 prompt, path, file content, tool input or tool output, so it can leave the
 machine the session ran on and be joined to billing and telemetry data
 without anyone reading the session.
 [ADR 0007](../decisions/0007-the-ter-record.md) records why; the JSON Schema
-is `src/ter/data/schemas/ter.record/0.1.json`.
+is `src/ter/data/schemas/ter.record/0.2.json`. TER still reads and verifies
+`ter.record/0.1`, which counts the session's own turns only; `verify` says
+what such a Record does not hold.
 
 ```bash
 python -m ter record export session.jsonl --out session.record.json
@@ -56,7 +58,7 @@ names and every figure matches, 1 when not, 2 when either cannot be read.
   (`ter.calibration/1`), read through the `CalibrationSource` port.
 - **No outcome, no per-outcome figure** (TER-REC-006).
 - **The whole spend** (TER-REC-007 to TER-REC-010,
-  [ADR 0009](../decisions/0009-the-change-as-unit-of-account.md)). A
+  [ADR 0009](../decisions/0009-the-change-as-the-unit-of-account.md)). A
   subagent's turns sit in its own transcript, so they are reported in
   `subagents`, priced on the session's date, and add to `cost` to give the
   session's spend. A turn that several transcripts repeat counts once
@@ -92,12 +94,12 @@ matters, and whether it holds is a question for real sessions.
 
 ## The first real run (25 Nov 2026)
 
-> **Corrected 24 Dec 2026.** The dollar figures in this section count each
-> session's own transcript, with every cache write at the five-minute rate.
-> Priced by lifetime the rerun's $869.92 is $946.70, and with subagent
-> transcripts $2,056.56. The waste share of 3.1% is of what was counted then.
-> "No turn was unpriced" held for top-level transcripts only: subagent turns
-> name dated model ids the book did not hold.
+> **Scope, added 24 Dec 2026.** The dollar figures in this section are what
+> the Records counted then, not all the sessions cost: they leave out subagent
+> turns and price every cache write at the five-minute rate. Both are counted
+> now ([the whole spend](#the-whole-spend-24-dec-2026)). "No turn was
+> unpriced" held for the sessions' own turns only: some subagent turns name
+> dated model ids the book did not hold.
 
 The owner exported Records for 61 of his own Claude Code sessions (top-level
 sessions only; the records stay on his PC). Every export succeeded. Only 7
@@ -149,25 +151,13 @@ number to watch is how much of that the judged samples confirm.
 
 ### The whole spend (24 Dec 2026)
 
-The same 61 sessions, exported with subagent turns and cache lifetimes
-counted (stage C0). Every export succeeded, every Record conforms to its
-schema and no turn was unpriced:
+The same 61 sessions, exported with subagent turns and cache lifetimes counted
+(Stage C0 of [ADR 0009](../decisions/0009-the-change-as-the-unit-of-account.md)).
+Every export succeeded, every Record conformed to its schema and no turn was
+unpriced. Over the sessions whose transcripts hold a comparable harness total,
+priced usage reached the 85% the stage asks for, narrowly. Most of the gap is
+in a few sessions where Claude Code counts more cache reads than the
+transcripts show; its cause has not been traced.
 
-| | Turns | USD |
-|---|---:|---:|
-| The sessions' own turns | 6,379 | 946.70 |
-| Their subagents, 225 transcripts | 11,104 | 1,109.10 |
-| Together | 17,483 | 2,055.80 |
-
-That is $0.76 less than the read that prompted the work, which counted 13
-subagent turns that repeat a turn of the parent.
-
-Forty-nine sessions carry a harness total to compare with. On those TER
-prices $1,953.40 of Claude Code's $2,284.40, or 85.5%, just over the 85% the
-stage asks for. The share runs from 73.1% to 100% with a median of 97.3%, and
-six sessions hold $281.20 of the $331.00 gap. Claude Code counts more cache
-reads than the transcripts show, so the likely cause is usage the
-transcripts do not hold; it has not been traced.
-
-Of the sessions' own cost, $0.79 is avoidable and $27.08 uncertain. The
-subagents' $1,109.10 has no activity class, because nothing analysed it.
+The run's own cost figures are not published here, because which of them may
+be is not decided yet.

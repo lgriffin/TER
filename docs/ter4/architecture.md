@@ -7,8 +7,8 @@ TER 3 by strangler fig: each step ships, keeps `ter analyze` working, and is
 protected by the golden tests of every level below it.
 
 The full design is the TER 4 Blueprint. This page covers what is in the
-repository today and the rules the code must follow. L0 to L4 are met; where
-TER goes next (L5 Corrective and L6 Learning) is in
+repository today and the rules the code must follow. TER runs at
+L4; which levels are met, and where TER goes next, is in
 [strategy.md](strategy.md).
 
 ## The hexagon
@@ -240,7 +240,7 @@ flowchart LR
 ```
 
 L0 to L4 are met: every requirement at those levels is verified by a passing
-test (26, 22, 72, 35 and 16). L5 Corrective is next; [strategy.md](strategy.md)
+test (49, 35, 105, 35 and 22). L5 Corrective is next; [strategy.md](strategy.md)
 maps L5 and L6, their entry criteria, exit gates and build order.
 `ter.domain.Maturity` models the levels. A level is both a build gate (every
 requirement at that level verified) and a runtime ceiling

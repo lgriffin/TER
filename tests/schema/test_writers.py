@@ -41,7 +41,7 @@ POLICIES = REPO_ROOT / "docs" / "examples" / "policies" / "l4-advisory.json"
 GARE = REPO_ROOT / "tests" / "fixtures" / "gare"
 AT = datetime(2026, 10, 14, 12, 0, tzinfo=UTC)
 RECORDS = GOLDEN_DIR / "snapshots" / "record"
-RECORD = "ter.record/0.1"
+RECORD = "ter.record/0.2"
 CALIBRATION = "ter.calibration/1"
 SHIPPED_CALIBRATION = REPO_ROOT / "src" / "ter" / "data" / "calibration.json"
 

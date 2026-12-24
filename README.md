@@ -49,7 +49,7 @@ flowchart LR
   labelled and count as waste until verified, but never trigger an
   intervention ([ADR 0006](docs/decisions/0006-uncertain-waste-counts-until-verified.md)).
 - **Controlled by requirements.** Every behaviour is an EARS requirement
-  traced to tests and gated in CI, under a 212-point vision with a definition
+  traced to tests and gated in CI, under a 214-point vision with a definition
   of done per point.
 - **Behaviour apart from outcome.** Test results (JUnit XML) give a verdict,
   accepted, rejected or incomplete, shown beside the Lean measures and never
@@ -59,7 +59,7 @@ flowchart LR
   source, tokenizer or outcome source without forking TER
   ([ADR 0005](docs/decisions/0005-admitting-external-capabilities.md)).
 - **A portable Record, upstream of the bill.** `ter record export` writes a
-  content-free `ter.record/0.1` (identifiers, counts and digests only) that
+  content-free `ter.record/0.2` (identifiers, counts and digests only) that
   anyone can rebuild from the session and check with `ter record verify`
   ([ADR 0007](docs/decisions/0007-the-ter-record.md)). Around it sit
   adapters that read and write files by a pinned version, never an SDK
@@ -83,7 +83,7 @@ on real sessions, what is still unproven, and how L4 to L6 will be built.
 |---|---|---|---|---:|---:|
 | L0 | Measured | TER 3 parity inside the hexagon: event contract, scoring, dated prices, no intervention below L4, adapter conformance kit | Met; CI gate | 49 of 49 | 13 / 1 / 0 |
 | L1 | Observed | Event stream as the core boundary, Claude Code hooks (Stop and SubagentStop included), hook recorder, live = batch, OpenTelemetry GenAI source | Met; CI gate; hook ids checked on real recordings | 35 of 35 | 16 / 1 / 0 |
-| L2 | Explained | Lean model, waste detectors, evidence graph, scorecard, A3, outcome verdict, redacted corpus import, TER Record, FOCUS prices and billing join | Met; CI gate; detectors calibrated on real sessions | 105 of 105 | 56 / 5 / 0 |
+| L2 | Explained | Lean model, waste detectors, evidence graph, scorecard, A3, outcome verdict, redacted corpus import, TER Record, FOCUS prices and billing join | Met; CI gate; detectors calibrated on real sessions | 105 of 105 | 58 / 5 / 0 |
 | L3 | Grounded | Repository evidence (symbols, imports, tests, call edges, Git), change surface, architecture contracts, context bundles, advisory routing | Met; gated in CI | 35 of 35 | 25 / 23 / 0 |
 | L4 | Advisory | Intervention engine, declarative policies, ledger, live advice through the hook, its follow-up, the control loop, control-chart triggers, read-only MCP server | Met; CI gate; advice awaits real use | 22 of 22 | 20 / 8 / 4 |
 | L5 | Corrective | Calibration, benchmarks, opt-in corrective actions | Not started | 0 of 12 | 1 / 5 / 15 |
@@ -219,7 +219,7 @@ keep them outside the repository and redact before sharing. Details in the
 ### Share a session: the TER Record and upstream adapters
 
 ```bash
-python -m ter record export session.jsonl --out r.json   # content-free ter.record/0.1
+python -m ter record export session.jsonl --out r.json   # content-free ter.record/0.2
 python -m ter record verify r.json session.jsonl         # rebuild it from the session, list any difference
 python -m ter record export spans.json --out r.json      # the same from an OpenTelemetry GenAI span export
 python -m ter record export session.jsonl --prices sku_price.csv --out r.json   # priced from a FOCUS 1.5 SKU Price file
@@ -356,7 +356,7 @@ The TER 3 pipeline is described in [docs/architecture.md](docs/architecture.md).
   corpus (286 sessions), hook recordings and 52 sessions with their
   repositories were checked on 9 October 2026; annotation, benchmarks and
   critical-evidence lists are still to come
-  ([what was checked and what remains](docs/ter4/strategy.md#where-ter-is-now-l0-to-l4-met)).
+  ([what was checked and what remains](docs/ter4/strategy.md#where-ter-is-now)).
 
 ## Development
 

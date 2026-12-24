@@ -1,6 +1,6 @@
 """Use cases: export a session's TER Record, and verify one (ADR 0007).
 
-:func:`record_of` turns an explained session into its ``ter.record/0.1``
+:func:`record_of` turns an explained session into its ``ter.record/0.2``
 object (TER-REC-001). :func:`check_record` rebuilds the record from the
 session a claimed record names and lists every figure that differs
 (TER-REC-005): first whether the session is the one the record's events
@@ -21,7 +21,12 @@ from typing import Any
 
 from ..domain.calibration import Calibration
 from ..domain.lean.control import detector_fingerprint
-from ..domain.ter_record import build_record, events_digest, record_differences
+from ..domain.ter_record import (
+    FIRST_RECORD_SCHEMA,
+    build_record,
+    events_digest,
+    record_differences,
+)
 from .explain import ExplainedSession
 
 __all__ = ["RecordCheck", "check_record", "record_of", "ter_mode_of"]
@@ -30,7 +35,7 @@ __all__ = ["RecordCheck", "check_record", "record_of", "ter_mode_of"]
 def record_of(
     explained: ExplainedSession, *, tokenizer: str, calibration: Calibration
 ) -> dict[str, object]:
-    """The ``ter.record/0.1`` object of an explained session."""
+    """The ``ter.record/0.2`` object of an explained session."""
     trace = explained.trace
     return build_record(
         explained.a3,
@@ -86,7 +91,8 @@ def check_record(
             "usage.by_model not compared: the record was exported before TER "
             "split usage by model; export it again to join it to billing"
         )
-    if "subagents" not in claimed:
+    if claimed.get("schema") == FIRST_RECORD_SCHEMA:
+        rebuilt["schema"] = FIRST_RECORD_SCHEMA
         _drop_whole_spend(rebuilt)
         rebuilt["integrity"]["events_digest"] = events_digest(
             explained.trace.events, lifetimes=False
@@ -97,8 +103,8 @@ def check_record(
             rebuilt["produced_by"]["event_schema"] = produced.get("event_schema")
         notes.append(
             "subagents, harness, usd_per_verified_outcome and cache-write "
-            "lifetimes not compared: the record was exported before TER "
-            "counted them. A cost that differs can be the new price of "
+            "lifetimes not compared: ter.record/0.1 does not hold "
+            "them. A cost that differs can be the new price of "
             "one-hour cache writes. Export it again to count them"
         )
     return RecordCheck(

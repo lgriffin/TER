@@ -1,4 +1,4 @@
-"""The TER Record (``ter.record/0.1``, ADR 0007, TER-REC-001 to TER-REC-006)."""
+"""The TER Record (``ter.record/0.2``, ADR 0007, TER-REC-001 to TER-REC-006)."""
 
 from __future__ import annotations
 

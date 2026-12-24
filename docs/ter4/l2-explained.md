@@ -393,7 +393,7 @@ decided here.
 ### The TER Record
 
 `ter.domain.ter_record.build_record` turns an A3 into a content-free
-`ter.record/0.1` object (TER-REC-001 to TER-REC-006,
+`ter.record/0.2` object (TER-REC-001 to TER-REC-006,
 [ADR 0007](../decisions/0007-the-ter-record.md)): usage, tokens by activity
 class, flow efficiency, findings per detector with the judged samples
 behind each (`src/ter/data/calibration.json`, read through the

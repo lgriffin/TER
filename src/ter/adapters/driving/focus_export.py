@@ -1,7 +1,7 @@
 """``python -m ter record focus``: TER Records joined to FOCUS billing rows
 (Stage U2, ADR 0008, TER-EXP-011 to TER-EXP-013).
 
-Reads a FOCUS Cost and Usage CSV file and any number of ``ter.record/0.1``
+Reads a FOCUS Cost and Usage CSV file and any number of ``ter.record``
 files, joins the Records to the rows of their models and charge periods
 (:func:`ter.domain.focus_join.join_records`) and writes the billing file back
 with efficiency columns added. Every added column carries the ``x_`` prefix
@@ -30,7 +30,7 @@ from ...domain.focus_join import (
     join_records,
     tokens_per_unit,
 )
-from ...domain.ter_record import RECORD_SCHEMA
+from ...domain.ter_record import READABLE_RECORD_SCHEMAS, RECORD_SCHEMA
 
 __all__ = [
     "BILLING_COLUMNS",
@@ -192,7 +192,7 @@ def _facts(path: Path) -> RecordFacts:
         doc = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         raise FocusExportError(f"cannot read record {path}: {exc}") from None
-    if not isinstance(doc, dict) or doc.get("schema") != RECORD_SCHEMA:
+    if not isinstance(doc, dict) or doc.get("schema") not in READABLE_RECORD_SCHEMAS:
         raise FocusExportError(f"{path} is not a {RECORD_SCHEMA} record")
     usage = doc.get("usage")
     by_model = usage.get("by_model") if isinstance(usage, dict) else None

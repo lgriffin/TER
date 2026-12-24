@@ -10,7 +10,7 @@ rules that enforce it and how it is verified. Rules live in
 contributed from another source (an external capability, ADR 0005) and the
 Origin column names that source, its reference and author.
 
-**212 points** · ● done **132** · ◐ partial **47** · ○ not started **33**
+**214 points** · ● done **134** · ◐ partial **47** · ○ not started **33**
 
 `█████████████████████████▓▓▓▓▓▓▓▓▓░░░░░░`
 
@@ -22,15 +22,15 @@ Legend: `█` done · `▓` partial · `░` not started
 |---|---|---:|---:|---:|---:|
 | L0 Measured | `███████████████████▓` | 13 | 1 | 0 | 14 |
 | L1 Observed | `███████████████████▓` | 16 | 1 | 0 | 17 |
-| L2 Explained | `██████████████████▓▓` | 56 | 5 | 0 | 61 |
+| L2 Explained | `██████████████████▓▓` | 58 | 5 | 0 | 63 |
 | L3 Grounded | `██████████▓▓▓▓▓▓▓▓▓▓` | 25 | 23 | 0 | 48 |
 | L4 Advisory | `████████████▓▓▓▓▓▓░░` | 20 | 8 | 4 | 32 |
 | L5 Corrective | `█▓▓▓▓▓░░░░░░░░░░░░░░` | 1 | 5 | 15 | 21 |
 | L6 Learning | `█▓▓▓▓░░░░░░░░░░░░░░░` | 1 | 4 | 14 | 19 |
 
-Kinds: capability 148 · principle 37 · research 27
+Kinds: capability 150 · principle 37 · research 27
 
-Origins: Leigh's vision 200 · TER project 12
+Origins: Leigh's vision 200 · TER project 14
 
 Real session data: **47 points** need it (3 verified) and cannot be done on synthetic tests alone. Tracked in [#34](https://github.com/lgriffin/TER/issues/34), [#35](https://github.com/lgriffin/TER/issues/35), [#36](https://github.com/lgriffin/TER/issues/36), [#37](https://github.com/lgriffin/TER/issues/37), [#38](https://github.com/lgriffin/TER/issues/38), [#39](https://github.com/lgriffin/TER/issues/39), [#40](https://github.com/lgriffin/TER/issues/40), [#41](https://github.com/lgriffin/TER/issues/41), [#42](https://github.com/lgriffin/TER/issues/42), [#43](https://github.com/lgriffin/TER/issues/43), [#44](https://github.com/lgriffin/TER/issues/44), [#45](https://github.com/lgriffin/TER/issues/45), [#46](https://github.com/lgriffin/TER/issues/46), [#55](https://github.com/lgriffin/TER/issues/55).
 
@@ -49,7 +49,7 @@ P121 ● ● ● ● ◐ ○ ○ ○ ○ ◐ ○ ○ ○ ○ ○ ○ ○ ◐ ●
 P141 ● ● ● ● ● ◐ ◐ ● ◐ ◐ ● ● ◐ ● ◐ ◐ ● ● ● ●
 P161 ● ● ● ● ● ● ◐ ◐ ◐ ◐ ● ● ● ● ● ● ● ● ◐ ◐
 P181 ◐ ◐ ○ ○ ◐ ○ ○ ○ ○ ○ ○ ○ ○ ○ ● ● ● ◐ ○ ○
-P201 ◐ ● ● ● ● ● ● ● ● ● ● ●
+P201 ◐ ● ● ● ● ● ● ● ● ● ● ● ● ●
 ```
 
 ## Points
@@ -267,4 +267,6 @@ P201 ◐ ● ● ● ● ● ● ● ● ● ● ●
 | P209 | Join TER Records to FOCUS billing rows by model and charge period, so a FinOps team… | **TER project** Upstream of the Bill direction document, Stage U2, 25 Nov 2026 (ADR 0008) (Leigh Griffin) | L2 | ● done |  | • `python -m ter record focus RECORD... --billing FILE.csv` writes the FOCUS Cost and Usage file back with x_ efficiency columns only, every billing value unchanged.<br>• Each Record joins the rows of its models and charge period, giving its tokens of the row's kind as its share; rows differing only by principal share a Record by their tokens; Records that join nothing are counted with their reason. | `TER-EXP-011` ✓<br>`TER-EXP-012` ✓<br>`TER-EXP-013` ✓ | test: tests/unit/test_ter4_focus_export.py |
 | P210 | Serve TER's analysis of ended sessions to any MCP client, so an agent harness or IDE can… | **TER project** Upstream of the Bill direction document, Stage U3, 25 Nov 2026 (ADR 0008) (Leigh Griffin) | L4 | ● done |  | • `python -m ter mcp --root DIR` speaks MCP over stdio by pinned protocol version and offers read-only tools listing ended sessions and returning their findings, A3 and TER Record, the documents the matching commands write.<br>• A session changed within the quiet period, or a path outside the roots, is refused with a tool error; a malformed message gets a JSON-RPC error and the server keeps serving. | `TER-INT-022` ✓<br>`TER-INT-023` ✓<br>`TER-INT-024` ✓<br>`TER-INT-025` ✓<br>`TER-INT-026` ✓ | test: tests/unit/test_ter4_mcp_server.py<br>test: tests/smoke/test_ter4_analysis.py |
 | P211 | Give adapter authors a conformance kit, so a harness or price source outside TER can… | **TER project** Upstream of the Bill direction document, Stage U3, 25 Nov 2026 (ADR 0008) (Leigh Griffin) | L0 | ● done |  | • `python -m ter conformance SessionSource\|PriceBook --adapter SPEC` loads an entry point or capability name and checks it against the same obligations TER's contract suites run on its own adapters, naming each one that fails.<br>• TER's contract suites for those ports run the kit's obligations, so the kit and the suites are one list. | `TER-CNF-001` ✓<br>`TER-CNF-002` ✓<br>`TER-CNF-003` ✓<br>`TER-CNF-004` ✓ | test: tests/unit/test_ter4_conformance.py<br>test: tests/contract/test_session_source.py<br>test: tests/contract/test_price_book.py |
-| P212 | Count a session's whole spend: subagent turns, cache writes by their lifetime and dated… | **TER project** What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009) (Leigh Griffin) | L2 | ● done |  | • A Record prices five-minute and one-hour cache writes at their own rates, reports subagent turns in a block of their own with each turn counted once, and gives cost per verified outcome.<br>• A Record states the harness's own total where the transcript holds one, and the share of it that priced usage reaches.<br>• On the owner's 61 sessions priced usage reaches at least 85% of the harness's total and no model turn is unpriced. | `TER-SRC-032` ✓<br>`TER-SRC-033` ✓<br>`TER-ANL-048` ✓<br>`TER-ANL-049` ✓<br>`TER-ANL-050` ✓<br>`TER-ANL-051` ✓<br>`TER-REC-007` ✓<br>`TER-REC-008` ✓<br>`TER-REC-009` ✓<br>`TER-REC-010` ✓ | test: tests/unit/test_ter4_whole_spend.py |
+| P212 | Count everything a session paid for: its subagents' model turns, and its cache writes at… | **TER project** What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009) (Leigh Griffin) | L2 | ● done |  | • Each Claude Code model turn carries its five-minute and one-hour cache-write tokens, and each kind is priced at its own rate or counted as unpriced.<br>• A session's TER Record reports its subagents' model turns, usage and cost in a block apart from the session's own. | `TER-SRC-032` ✓<br>`TER-SRC-033` ✓<br>`TER-ANL-048` ✓<br>`TER-ANL-049` ✓<br>`TER-ANL-050` ✓<br>`TER-ANL-051` ✓<br>`TER-REC-007` ✓ | test: tests/unit/test_ter4_whole_spend.py |
+| P213 | Say how much of the harness's own cost total a TER Record reaches, so a reader can see… | **TER project** What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009) (Leigh Griffin) | L2 | ● done |  | • Where Claude Code recorded its own cost total, the Record reports the total and the share of it the Record's priced usage reaches. | `TER-REC-008` ✓<br>`TER-REC-010` ✓ | test: tests/unit/test_ter4_whole_spend.py |
+| P214 | Report what a verified outcome cost in money, beside the tokens it took. | **TER project** What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009) (Leigh Griffin) | L2 | ● done |  | • A priced session with an accepted outcome reports its cost per verified outcome, its subagents' cost included; any other session reports none. | `TER-REC-009` ✓ | test: tests/unit/test_ter4_whole_spend.py |

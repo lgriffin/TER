@@ -28,7 +28,7 @@ returns the same document as the matching command, as JSON text and as
 | `list_sessions` | none | ended sessions under the roots, newest first (at most 200), with counts of ended, running and unlisted sessions | |
 | `explain_session` | `path` | the L2 findings with evidence ids and confidence rules, and the scorecard | `python -m ter explain --json` |
 | `session_a3` | `path` | the A3 as JSON | `python -m ter a3 --json -` |
-| `session_record` | `path` | the content-free `ter.record/0.1` | `python -m ter record export` |
+| `session_record` | `path` | the content-free `ter.record/0.2` | `python -m ter record export` |
 
 A `path` is absolute, or relative to the first root that holds it. Files
 ending in `.jsonl` or `.json` are offered, so any session source TER reads

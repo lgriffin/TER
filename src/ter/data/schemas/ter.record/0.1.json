@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "urn:ter:schema:ter.record/0.1",
   "title": "ter.record/0.1",
-  "description": "The TER Record (ADR 0007, TER-REC-001 to TER-REC-006): a portable, content-free efficiency record of one session. Written by ter.domain.ter_record.build_record. Every object is closed and the only free strings are TER identifiers, provider model names, dates and digests, so no prompt, path, file content, tool input or tool output fits (TER-REC-002). Uncertain tokens and cost are never avoidable (TER-REC-003); each detector carries its judged samples (TER-REC-004).",
+  "description": "The TER Record (ADR 0007, TER-REC-001 to TER-REC-006): a portable, content-free efficiency record of one session. Written by ter.domain.ter_record.build_record. Every object is closed and the only free strings are TER identifiers, provider model names, dates and digests, so no prompt, path, file content, tool input or tool output fits (TER-REC-002). Uncertain tokens and cost are never avoidable (TER-REC-003); each detector carries its judged samples (TER-REC-004). TER writes ter.record/0.2 now; it still reads and verifies this version.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -16,8 +16,6 @@
     "outcome",
     "shape",
     "cost",
-    "subagents",
-    "harness",
     "integrity"
   ],
   "properties": {
@@ -136,7 +134,85 @@
       }
     },
     "usage": {
-      "$ref": "#/definitions/usage"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_turns",
+        "input",
+        "cache_read",
+        "cache_write",
+        "output",
+        "by_model"
+      ],
+      "properties": {
+        "model_turns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "input": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cache_read": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cache_write": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "output": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_model": {
+          "description": "Usage by the model that served each turn (ADR 0008), so each model's share can be joined to that model's billing rows; model is null when the source names none.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model",
+              "model_turns",
+              "input",
+              "cache_read",
+              "cache_write",
+              "output"
+            ],
+            "properties": {
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@/+-]*$"
+              },
+              "model_turns": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "input": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cache_read": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cache_write": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "output": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
     },
     "work": {
       "type": "object",
@@ -239,8 +315,7 @@
         "required_checks",
         "passed_checks",
         "failed_checks",
-        "generated_tokens_per_verified_outcome",
-        "usd_per_verified_outcome"
+        "generated_tokens_per_verified_outcome"
       ],
       "properties": {
         "status": {
@@ -273,14 +348,6 @@
           "minimum": 0
         },
         "generated_tokens_per_verified_outcome": {
-          "type": [
-            "number",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "usd_per_verified_outcome": {
-          "description": "All the priced spend of the session, its subagents' included, when its outcome was accepted.",
           "type": [
             "number",
             "null"
@@ -345,26 +412,6 @@
         },
         {
           "$ref": "#/definitions/cost"
-        }
-      ]
-    },
-    "subagents": {
-      "oneOf": [
-        {
-          "type": "null"
-        },
-        {
-          "$ref": "#/definitions/subagents"
-        }
-      ]
-    },
-    "harness": {
-      "oneOf": [
-        {
-          "type": "null"
-        },
-        {
-          "$ref": "#/definitions/harness"
         }
       ]
     },
@@ -509,7 +556,6 @@
         "estimate_reasons",
         "unpriced_turns",
         "unpriced_models",
-        "unpriced_cache_write_1h_tokens",
         "by_token_type",
         "by_activity_class",
         "output_by_activity_class",
@@ -558,7 +604,41 @@
           }
         },
         "by_token_type": {
-          "$ref": "#/definitions/by_token_type"
+          "description": "All four token types, or empty when there is no model turn.",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "input",
+                "cache_read",
+                "cache_write",
+                "output"
+              ],
+              "properties": {
+                "input": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cache_read": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cache_write": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "output": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            {
+              "type": "object",
+              "maxProperties": 0
+            }
+          ]
         },
         "by_activity_class": {
           "type": "object",
@@ -618,272 +698,8 @@
         },
         "allocation": {
           "const": "whole-turn-by-generated-tokens"
-        },
-        "unpriced_cache_write_1h_tokens": {
-          "description": "One-hour cache-write tokens of models whose price has no one-hour rate; their cost is not in usd.",
-          "type": "integer",
-          "minimum": 0
         }
       }
-    },
-    "usage": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "model_turns",
-        "input",
-        "cache_read",
-        "cache_write",
-        "cache_write_1h",
-        "cache_write_unstated",
-        "output",
-        "by_model"
-      ],
-      "properties": {
-        "model_turns": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "input": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "cache_read": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "cache_write": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "cache_write_1h": {
-          "description": "The part of cache_write written with the one-hour lifetime.",
-          "type": "integer",
-          "minimum": 0
-        },
-        "cache_write_unstated": {
-          "description": "The part of cache_write whose lifetime the source does not state, priced at the five-minute rate.",
-          "type": "integer",
-          "minimum": 0
-        },
-        "output": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "by_model": {
-          "description": "Usage by the model that served each turn (ADR 0008), so each model's share can be joined to that model's billing rows; model is null when the source names none.",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "model",
-              "model_turns",
-              "input",
-              "cache_read",
-              "cache_write",
-              "cache_write_1h",
-              "cache_write_unstated",
-              "output"
-            ],
-            "properties": {
-              "model": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "minLength": 1,
-                "maxLength": 200,
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@/+-]*$"
-              },
-              "model_turns": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "input": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "cache_read": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "cache_write": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "cache_write_1h": {
-                "description": "The part of cache_write written with the one-hour lifetime.",
-                "type": "integer",
-                "minimum": 0
-              },
-              "cache_write_unstated": {
-                "description": "The part of cache_write whose lifetime the source does not state, priced at the five-minute rate.",
-                "type": "integer",
-                "minimum": 0
-              },
-              "output": {
-                "type": "integer",
-                "minimum": 0
-              }
-            }
-          }
-        }
-      }
-    },
-    "subagent_cost": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "usd",
-        "estimated",
-        "estimate_reasons",
-        "unpriced_turns",
-        "unpriced_models",
-        "unpriced_cache_write_1h_tokens",
-        "by_token_type",
-        "by_activity_class"
-      ],
-      "properties": {
-        "usd": {
-          "type": "number",
-          "minimum": 0
-        },
-        "estimated": {
-          "type": "boolean"
-        },
-        "estimate_reasons": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9-]*$"
-          }
-        },
-        "unpriced_turns": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "unpriced_models": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@/+-]*$"
-          }
-        },
-        "unpriced_cache_write_1h_tokens": {
-          "description": "One-hour cache-write tokens of models whose price has no one-hour rate; their cost is not in usd.",
-          "type": "integer",
-          "minimum": 0
-        },
-        "by_token_type": {
-          "$ref": "#/definitions/by_token_type"
-        },
-        "by_activity_class": {
-          "description": "Null: no subagent turn is analysed, so its activity class is unknown.",
-          "type": "null"
-        }
-      }
-    },
-    "subagents": {
-      "description": "The model turns of the session's subagents, which usage and cost leave out.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "transcripts",
-        "unread_records",
-        "usage",
-        "cost"
-      ],
-      "properties": {
-        "transcripts": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "unread_records": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "usage": {
-          "$ref": "#/definitions/usage"
-        },
-        "cost": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "$ref": "#/definitions/subagent_cost"
-            }
-          ]
-        }
-      }
-    },
-    "harness": {
-      "description": "The harness's own cost total for the session, subagents included.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "usd",
-        "complete",
-        "priced_share"
-      ],
-      "properties": {
-        "usd": {
-          "type": "number",
-          "minimum": 0
-        },
-        "complete": {
-          "description": "False when the total cannot be the whole session: a model turn follows it, or the harness met a model it could not price.",
-          "type": "boolean"
-        },
-        "priced_share": {
-          "description": "The record's priced usage, subagents included, over usd. Can pass 1.",
-          "type": [
-            "number",
-            "null"
-          ],
-          "minimum": 0
-        }
-      }
-    },
-    "by_token_type": {
-      "description": "All four token types, or empty when there is no model turn.",
-      "oneOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "input",
-            "cache_read",
-            "cache_write",
-            "output"
-          ],
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cache_read": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cache_write": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        {
-          "type": "object",
-          "maxProperties": 0
-        }
-      ]
     }
   }
 }

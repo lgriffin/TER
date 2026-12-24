@@ -54,7 +54,7 @@ class TestExport:
     def test_export_to_stdout_is_a_record(self) -> None:
         code, out, _ = _run("record", "export", str(LEAN), "--ter", "off")
         doc = json.loads(out)
-        assert code == 0 and doc["schema"] == "ter.record/0.1"
+        assert code == 0 and doc["schema"] == "ter.record/0.2"
         assert doc["produced_by"]["ter_method"] is None
         # The demo model has no price in the shipped book: counted, not guessed.
         assert doc["cost"]["unpriced_turns"] == doc["usage"]["model_turns"]
@@ -129,7 +129,7 @@ class TestVerify:
         other = tmp_path / "a3.json"
         other.write_text(json.dumps({"schema": "ter.a3/0.1"}), encoding="utf-8")
         code, _, err = _run("record", "verify", str(other), str(LEAN))
-        assert code == 2 and "is not a ter.record/0.1 record" in err
+        assert code == 2 and "is not a ter.record/0.2 record" in err
 
     def test_a_tokenizer_not_installed_is_refused(
         self, tmp_path: Path, exported: Path

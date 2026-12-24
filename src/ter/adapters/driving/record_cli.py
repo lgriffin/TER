@@ -6,7 +6,7 @@ Commands::
                                 [--ter MODE] [--outcome FILE]
     python -m ter record verify RECORD SESSION [--outcome FILE]
 
-``export`` writes one ``ter.record/0.1`` object for the session
+``export`` writes one ``ter.record/0.2`` object for the session
 (TER-REC-001): counts, classes, rule names, confidence, judged samples and
 digests, with no prompt, path, file content, tool input or tool output
 (TER-REC-002), so it can leave the machine the session ran on. Prices come
@@ -34,7 +34,7 @@ from ...domain.capabilities import CapabilityError
 from ...domain.events import SessionFormatError
 from ...domain.outcome import OutcomeFormatError
 from ...domain.pricing import PriceBookError
-from ...domain.ter_record import RECORD_SCHEMA
+from ...domain.ter_record import READABLE_RECORD_SCHEMAS, RECORD_SCHEMA
 
 __all__ = ["RecordServices", "add_record_parser", "format_check", "run_record"]
 
@@ -72,7 +72,7 @@ def add_record_parser(
         help="the TER Record: a content-free efficiency record of a session",
     )
     sub = record.add_subparsers(dest="record_command", required=True)
-    export = sub.add_parser("export", help="write a session's ter.record/0.1 object")
+    export = sub.add_parser("export", help="write a session's ter.record/0.2 object")
     export.add_argument(
         "path", type=Path, help="session .jsonl, GARE run or OpenTelemetry span export"
     )
@@ -91,7 +91,7 @@ def add_record_parser(
     verify = sub.add_parser(
         "verify", help="recompute a record from its session and list differences"
     )
-    verify.add_argument("record", type=Path, help="a ter.record/0.1 JSON file")
+    verify.add_argument("record", type=Path, help="a ter.record JSON file")
     verify.add_argument("path", type=Path, help="the session the record names")
     verify.add_argument("--outcome", type=Path, metavar="FILE", help=outcome_help)
     _price_arguments(verify)
@@ -102,7 +102,7 @@ def add_record_parser(
             "adding x_ efficiency columns (ADR 0008)"
         ),
     )
-    focus.add_argument("records", type=Path, nargs="+", help="ter.record/0.1 files")
+    focus.add_argument("records", type=Path, nargs="+", help="ter.record files")
     focus.add_argument(
         "--billing",
         type=Path,
@@ -164,7 +164,7 @@ def _read_record(path: Path) -> Mapping[str, Any]:
         raise ValueError(f"cannot read {path}: {exc}") from None
     except json.JSONDecodeError as exc:
         raise ValueError(f"{path} is not JSON: {exc}") from None
-    if not isinstance(doc, dict) or doc.get("schema") != RECORD_SCHEMA:
+    if not isinstance(doc, dict) or doc.get("schema") not in READABLE_RECORD_SCHEMAS:
         raise ValueError(f"{path} is not a {RECORD_SCHEMA} record")
     return doc
 

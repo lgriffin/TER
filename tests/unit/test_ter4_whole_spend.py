@@ -149,7 +149,7 @@ def _record(
         calibration=default_calibration().calibration(),
     )
     loaded: dict[str, Any] = json.loads(json.dumps(doc))
-    jsonschema.Draft7Validator(schema("ter.record/0.1")).validate(loaded)
+    jsonschema.Draft7Validator(schema("ter.record/0.2")).validate(loaded)
     return loaded
 
 
@@ -440,6 +440,7 @@ class TestSubagents:
             one=[_turn("b", _usage(out=M))],
         )
         claimed = _record(path)
+        claimed["schema"] = "ter.record/0.1"
         del claimed["subagents"], claimed["harness"]
         del claimed["outcome"]["usd_per_verified_outcome"]
         del claimed["cost"]["unpriced_cache_write_1h_tokens"]
@@ -449,12 +450,25 @@ class TestSubagents:
         events = ClaudeCodeJsonlSource().read(path).events
         old_digest = events_digest(events, lifetimes=False)
         claimed["integrity"]["events_digest"] = old_digest
+        jsonschema.Draft7Validator(schema("ter.record/0.1")).validate(claimed)
         calibration = default_calibration().calibration()
         check = check_record(
             claimed, _explain(path), tokenizer="regex", calibration=calibration
         )
         assert check.differences == () and check.ok
         assert any("subagents" in note for note in check.notes)
+
+    def test_a_current_record_cannot_leave_the_blocks_out(self, tmp_path: Path) -> None:
+        path = _session(tmp_path, one=[_turn("b", _usage(out=M))])
+        claimed = _record(path)
+        del claimed["subagents"]
+        check = check_record(
+            claimed,
+            _explain(path),
+            tokenizer="regex",
+            calibration=default_calibration().calibration(),
+        )
+        assert not check.ok and check.notes == ()
 
     def test_amounts_are_rounded_to_a_millionth_of_a_dollar(
         self, tmp_path: Path
