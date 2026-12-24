@@ -15,10 +15,12 @@ from __future__ import annotations
 import hashlib
 import math
 import random
-from collections.abc import Callable, Iterable
+from collections import Counter
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
+from typing import TypeVar
 
 from ..domain.changes import (
     POSTING_RULE,
@@ -34,13 +36,11 @@ from ..domain.changes import (
 )
 from ..domain.costing import TurnsCost, price_turns, session_date
 from ..domain.events import (
-    Event,
     EventId,
     EventKind,
     SessionFormatError,
     SessionTrace,
     TokenUsage,
-    ToolKind,
 )
 from ..domain.ter_record import events_digest
 from ..ports.driven import ChangeStates, PriceBook, SessionSource
@@ -299,9 +299,7 @@ def post_sessions(
         changes,
         tuple((u, spend(PostedTurn(None, unposted=u))) for u in Unposted),
         sum((_spend(s.cost) for s in sessions), Spend()),
-        tuple(
-            sorted({r for s in sessions if s.turns for r in s.cost.estimate_reasons})
-        ),
+        tuple(sorted({r for s in sessions for r in s.cost.estimate_reasons})),
     )
     _add_up(posting)
     return posting
@@ -339,7 +337,7 @@ SHOWN = 6
 #: Characters of a prompt a sample shows.
 PROMPT_WIDTH = 160
 
-_EDITS = frozenset({ToolKind.FS_EDIT, ToolKind.FS_WRITE})
+_T = TypeVar("_T")
 
 
 @dataclass(frozen=True)
@@ -368,24 +366,29 @@ def sample_postings(posting: Posting, size: int, seed: int) -> list[PostingSampl
 def _sample(posting: Posting, change: ChangePosting) -> PostingSample:
     times: list[datetime] = []
     prompts: dict[str, None] = {}
-    files: dict[str, int] = {}
+    files: Counter[str] = Counter()
     names: list[str] = []
     for session in posting.sessions:
-        mine: set[EventId | None] = {
-            t.event_id
-            for t, p in zip(session.turns, session.posted, strict=True)
-            if p.change == change.change and t.event_id is not None
-        }
-        stamps = [
-            t.stamp.at
-            for t, p in zip(session.turns, session.posted, strict=True)
-            if p.change == change.change and t.stamp.at is not None
+        mine = [
+            instant(turn.stamp.at)
+            for turn, post in zip(session.turns, session.posted, strict=True)
+            if post.change == change.change and turn.stamp.at is not None
         ]
-        if not stamps:
+        if not mine:
             continue
         names.append(session.trace.session_id)
-        times += [instant(at) for at in stamps]
-        _work(session.trace.events, mine, prompts, files)
+        times += mine
+        asked = [
+            (instant(e.timestamp), " ".join(e.text.split())[:PROMPT_WIDTH])
+            for e in session.trace.events
+            if e.kind is EventKind.PROMPT and e.timestamp is not None
+        ]
+        for at in sorted(mine):
+            # A subagent's turn answers the prompt its parent was on.
+            text = _latest(asked, at)
+            if text:
+                prompts.setdefault(text)
+        files.update(_files(session, change.change))
     top = sorted(files, key=lambda f: (-files[f], f))
     return PostingSample(
         change,
@@ -397,32 +400,23 @@ def _sample(posting: Posting, change: ChangePosting) -> PostingSample:
     )
 
 
-def _work(
-    events: Iterable[Event],
-    turns: set[EventId | None],
-    prompts: dict[str, None],
-    files: dict[str, int],
-) -> None:
-    """Add the prompts that ``turns`` answered and the files they edited."""
-    asked = ""
-    mine = False
-    for event in events:
-        if event.kind is EventKind.PROMPT:
-            asked = " ".join(event.text.split())[:PROMPT_WIDTH]
-        if event.usage is not None:
-            mine = event.id in turns
-            if mine and asked:
-                prompts.setdefault(asked)
-        tool = event.tool
-        if (
-            mine
-            and tool is not None
-            and event.kind is EventKind.TOOL_REQUESTED
-            and tool.kind in _EDITS
-        ):
-            path = tool.arguments.get("file_path") or tool.arguments.get(
-                "notebook_path"
-            )
-            if isinstance(path, str):
-                name = path.replace("\\", "/").rsplit("/", 1)[-1]
-                files[name] = files.get(name, 0) + 1
+def _files(session: PostedSession, change: PullRequest) -> Iterator[str]:
+    """The files the turns posted to ``change`` wrote, once for each write."""
+    turns: dict[str | None, list[tuple[datetime, PullRequest | None]]] = {}
+    for turn, post in zip(session.turns, session.posted, strict=True):
+        if turn.stamp.at is not None:
+            track = turns.setdefault(turn.stamp.agent, [])
+            track.append((instant(turn.stamp.at), post.change))
+    for edit in (session.trace.changes or SessionChanges()).edits:
+        if _latest(turns.get(edit.agent, []), instant(edit.at)) == change:
+            yield edit.name
+
+
+def _latest(track: Sequence[tuple[datetime, _T]], when: datetime) -> _T | None:
+    """The value of the last entry at or before ``when``; the later one listed
+    of two at one time."""
+    found: tuple[datetime, _T] | None = None
+    for entry in track:
+        if entry[0] <= when and (found is None or entry[0] >= found[0]):
+            found = entry
+    return None if found is None else found[1]

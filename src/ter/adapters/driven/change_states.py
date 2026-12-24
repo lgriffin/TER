@@ -90,27 +90,33 @@ class GitChangeStates:
             break
         else:
             raise ChangeStatesError(f"{root} has no main or master branch to read")
-        log = self._run(
-            git, root, ["log", "--reverse", f"--format=%cI{_FIELD}%s", ref, "--"]
-        )
-        squashed: dict[PullRequest, ChangeState] = {}
-        for line in log.splitlines():
-            stamp, sep, subject = line.partition(_FIELD)
-            merge = _MERGE.match(subject)
-            found = merge or _SQUASH.search(subject)
-            if not sep or found is None:
-                continue
-            change = PullRequest(repository, int(found.group(1)))
-            state = ChangeState(
-                ChangeOutcome.MERGED,
-                closed_at=datetime.fromisoformat(stamp),
-                head=merge.group(2) if merge else None,
-                read_on=read_on,
+        # A merge can be into another branch that merged later, so any commit
+        # may be one. A title that ends in ``(#12)`` says so only on the default
+        # branch itself: on a merged branch it is just a mention.
+        for args, pattern in ((), _MERGE), (("--first-parent",), _SQUASH):
+            log = self._run(
+                git,
+                root,
+                ["log", "--reverse", *args, f"--format=%cI{_FIELD}%s", ref, "--"],
             )
-            # The first commit to name it merged it; a later one repeats it.
-            (self._states if merge else squashed).setdefault(change, state)
-        for change, state in squashed.items():
-            self._states.setdefault(change, state)
+            found: dict[PullRequest, ChangeState] = {}
+            for line in log.splitlines():
+                stamp, _, subject = line.partition(_FIELD)
+                match = pattern.search(subject)
+                if match is None:
+                    continue
+                # The first commit to name it merged it; a later one repeats it.
+                found.setdefault(
+                    PullRequest(repository, int(match.group(1))),
+                    ChangeState(
+                        ChangeOutcome.MERGED,
+                        closed_at=datetime.fromisoformat(stamp),
+                        head=match.group(2) if pattern is _MERGE else None,
+                        read_on=read_on,
+                    ),
+                )
+            for change, state in found.items():
+                self._states.setdefault(change, state)
 
     def state(self, change: PullRequest) -> ChangeState:
         return self._states.get(change, ChangeState())

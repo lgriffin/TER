@@ -53,6 +53,10 @@ gh pr list --state all --limit 1000 \
 python -m ter change post ~/.claude/projects --pulls pulls.json
 ```
 
+A title that ends in the number of a pull request still open, on a commit made
+straight to the default branch, reads as its merge. Where that happens, use
+`--pulls`.
+
 Both can be given more than once and together; the saved list answers first.
 A pull request neither knows is `unknown`, never assumed open.
 
@@ -68,7 +72,9 @@ turns answered and the files they edited. Write `right`, `wrong` or `unsure`
 in the first column. The same sessions and seed draw the same sample.
 
 The CSV names pull requests and quotes prompts. It is created readable by its
-owner only; keep it on your machine.
+owner only; keep it on your machine. An existing file is never written over,
+so a second run cannot lose verdicts. Files changed by shell commands are not
+listed.
 
 ## The document
 

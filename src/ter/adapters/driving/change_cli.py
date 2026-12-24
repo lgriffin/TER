@@ -128,6 +128,10 @@ def run_change(
         if not given.exists():
             err.write(f"No such file or folder: {given}\n")
             return 2
+    if args.judge is not None and args.judge.exists():
+        # It may hold verdicts.
+        err.write(f"{args.judge} exists; name a new file\n")
+        return 2
     if args.sample < 1:
         err.write("--sample must be 1 or more\n")
         return 2
@@ -228,7 +232,7 @@ def _folder(path: Path) -> None:
 def _write_judge_csv(path: Path, samples: Sequence[PostingSample]) -> None:
     """Created private to its owner (0600 on POSIX): it quotes prompts."""
     _folder(path)
-    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
     fd = os.open(path, flags, 0o600)
     if os.name == "posix":
         os.fchmod(fd, 0o600)

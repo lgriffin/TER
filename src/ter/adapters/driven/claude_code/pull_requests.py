@@ -29,6 +29,7 @@ from typing import Any
 from ....domain.changes import (
     DEFAULT_BRANCHES,
     BranchMark,
+    FileEdit,
     NamedChange,
     PullRequest,
     SessionChanges,
@@ -87,7 +88,25 @@ class _Command:
     #: Only a branch if seen before: ``git checkout x`` also restores a file.
     if_known: bool = False
     push: bool = False
+    #: The branch a push updates, when it names one.
+    pushed: str | None = None
     create: bool = False
+
+
+def _worktree_branch(args: Sequence[str], plain: Sequence[str]) -> str | None:
+    """The branch ``git worktree add`` checks out: the one ``-b`` makes, else
+    the existing one named after the folder, else the folder's own name."""
+    made = _option(args, "-b", "-B")
+    if made is not None:
+        return _branch(made)
+    if not plain or "--detach" in args or "-d" in args:
+        return None
+    if len(plain) == 1:
+        return _branch(re.split(r"[/\\]", plain[0].rstrip("/\\"))[-1])
+    start = plain[1]
+    # A commit or a remote's branch is checked out without a local one.
+    detached = start.startswith("origin/") or re.fullmatch(r"[0-9a-f]{7,40}", start)
+    return None if detached else _branch(start)
 
 
 def _git(words: Sequence[str]) -> _Command | None:
@@ -106,15 +125,20 @@ def _git(words: Sequence[str]) -> _Command | None:
             return _Command(_branch(plain[0]), if_known=verb == "checkout")
         return None
     if verb == "worktree" and plain[:1] == ["add"]:
-        return _Command(_branch(_option(args, "-b", "-B")))
+        return _Command(_worktree_branch(args, plain[1:]))
     if verb == "push":
         if any(a in ("--delete", "-d", "--tags") for a in args):
             return None
         # ``git push origin [+]src[:dst]``; without a refspec it pushes the
         # branch already being worked on.
-        spec = plain[1].lstrip("+") if len(plain) > 1 else ""
-        target = spec.split(":")[-1] if not spec.startswith(":") else ""
-        return _Command(_branch(target), push=True)
+        source, colon, target = (plain[1] if len(plain) > 1 else "").partition(":")
+        source = source.lstrip("+")
+        if colon and not source:
+            return None  # ``:f`` deletes f
+        pushed = _branch(target if colon else source)
+        # ``main:f`` updates f and leaves the session on main.
+        here = not colon or source in ("HEAD", "@") or _branch(source) == pushed
+        return _Command(pushed if here else None, push=True, pushed=pushed)
     return None
 
 
@@ -193,6 +217,7 @@ class TranscriptChanges:
     agent: str | None = None
     marks: list[BranchMark] = field(default_factory=list)
     links: list[tuple[datetime, PullRequest]] = field(default_factory=list)
+    edits: list[FileEdit] = field(default_factory=list)
     opened: list[_Opened] = field(default_factory=list)
     pushes: list[tuple[datetime, str]] = field(default_factory=list)
     #: Finished creates whose result names no pull request.
@@ -250,6 +275,11 @@ class TranscriptChanges:
         if name.endswith("create_pull_request"):
             head = given.get("head")
             heads.append(_branch(head) if isinstance(head, str) else None)
+        elif tool_kind(name) in (ToolKind.FS_EDIT, ToolKind.FS_WRITE):
+            path = given.get("file_path") or given.get("notebook_path")
+            if isinstance(path, str) and path:
+                file = path.replace("\\", "/").rsplit("/", 1)[-1]
+                self.edits.append(FileEdit(at, file, self.agent))
         elif tool_kind(name) is ToolKind.EXEC_SHELL:
             text = given.get("command")
             for command in _commands(text) if isinstance(text, str) else ():
@@ -258,8 +288,9 @@ class TranscriptChanges:
                     continue
                 if branch is not None:
                     self._mark(at, branch)
-                if command.push and self._working():
-                    self.pushes.append((at, self._working() or ""))
+                pushed = command.pushed or self._working()
+                if command.push and pushed and pushed not in DEFAULT_BRANCHES:
+                    self.pushes.append((at, pushed))
                 if command.create:
                     heads.append(branch or self._working())
         if heads and isinstance(call_id, str):
@@ -333,6 +364,7 @@ def session_changes(transcripts: Iterable[TranscriptChanges]) -> SessionChanges:
     return SessionChanges(
         tuple(sorted(named.values(), key=lambda n: (instant(n.at), n.change))),
         tuple(m for part in parts for m in part.marks),
+        tuple(e for part in parts for e in part.edits),
     )
 
 

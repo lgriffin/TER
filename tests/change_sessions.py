@@ -122,7 +122,7 @@ def write_sessions(folder: Path) -> list[Path]:
         .turn(1)
         .shell(2, "git checkout -b widget")
         .edit(3, "/home/dev/widget.py")
-        .turn(4, agent="a")
+        .turn(4, tool=("Write", {"file_path": "C:\\w\\child.py"}), agent="a")
         .shell(5, "gh pr create --head widget", url(1))
         .ask(6, "Now the gadget")
         .shell(10, "git checkout -b gadget")

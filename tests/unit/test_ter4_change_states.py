@@ -64,6 +64,22 @@ def test_git_reads_merges_and_squashes(tmp_path: Path) -> None:
     assert states.state(_pr(10)).outcome is ChangeOutcome.MERGED
 
 
+def test_a_mention_on_a_merged_branch_merges_nothing(tmp_path: Path) -> None:
+    clone = _clone(tmp_path, "Start")
+    git(clone, "checkout", "-q", "-b", "f")
+    git(clone, "commit", "-q", "--allow-empty", "-m", "Follow up on (#30)")
+    # A pull request into the branch, which the default branch gets later.
+    inner = "Merge pull request #4 from o/inner"
+    git(clone, "commit", "-q", "--allow-empty", "-m", inner)
+    git(clone, "checkout", "-q", "main")
+    outer = "Merge pull request #5 from o/f"
+    git(clone, "merge", "-q", "--no-ff", "f", "-m", outer)
+    states = GitChangeStates([clone], DAY)
+    assert states.state(_pr(30)) == ChangeState()
+    assert states.state(_pr(4)).head == "inner"
+    assert states.state(_pr(5)).head == "f"
+
+
 def test_a_merge_commit_wins_over_a_title_that_names_its_number(tmp_path: Path) -> None:
     clone = _clone(tmp_path, "Prepare (#8)", "Merge pull request #8 from o/f")
     state = GitChangeStates([clone], DAY).state(_pr(8))

@@ -244,7 +244,17 @@ def test_one_dropped_create_claims_one_link() -> None:
         ("git worktree add ../w -b f", "f"),
         ("git push -u origin f", "f"),
         ("git push origin HEAD:refs/heads/f", "f"),
-        ("git push origin +g:f", "f"),
+        ("git push origin @:f", "f"),
+        ("git push origin +f:refs/heads/f", "f"),
+        ("git push origin +g:f", None),
+        ("git worktree add ../w f", "f"),
+        ("git worktree add --force ../w a/f", "a/f"),
+        ("git worktree add ../w/f/", "f"),
+        ("git worktree add 'C:\\w\\f'", "f"),
+        ("git worktree add --detach ../w", None),
+        ("git worktree add ../w origin/main", None),
+        ("git worktree add ../w 0b73dbc", None),
+        ("git worktree add", None),
         ("/usr/bin/git push origin f", "f"),
         ("git push", None),
         ("git push origin HEAD", None),
@@ -306,6 +316,10 @@ def test_a_link_soon_after_a_push_has_the_pushed_branch() -> None:
     assert head(5) == head(9) == "f"
     assert head(10) == head(70) == "g"
     assert head(71) is None
+    # It pushes g from f and stays on f.
+    across = Transcript().run(1, "git checkout -b f").run(5, "git push origin g2:g")
+    assert across.link(6, 1).read().named[0].head == "g"
+    assert across.branches == ["f"]
     on_main = Transcript().run(5, "git push origin main").link(6, 1)
     assert on_main.read().named[0].head is None
 

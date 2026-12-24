@@ -35,6 +35,7 @@ __all__ = [
     "BranchMark",
     "ChangeOutcome",
     "ChangeState",
+    "FileEdit",
     "NamedChange",
     "PostedTurn",
     "PullRequest",
@@ -89,6 +90,15 @@ class BranchMark:
 
 
 @dataclass(frozen=True)
+class FileEdit:
+    """A tool call that wrote the file ``name``, which has no folder."""
+
+    at: datetime
+    name: str
+    agent: str | None = None
+
+
+@dataclass(frozen=True)
 class TurnStamp:
     """When a model turn ran and in which transcript."""
 
@@ -102,6 +112,8 @@ class SessionChanges:
 
     named: tuple[NamedChange, ...] = ()
     branches: tuple[BranchMark, ...] = ()
+    #: What was written, to show a person who judges a posting.
+    edits: tuple[FileEdit, ...] = ()
 
 
 class ChangeOutcome(Enum):

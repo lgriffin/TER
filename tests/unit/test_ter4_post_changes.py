@@ -38,6 +38,7 @@ from tests.change_sessions import (
     ONE,
     REPOSITORY,
     START,
+    Session,
     TWO,
     stamp,
     url,
@@ -148,6 +149,14 @@ def test_a_session_is_never_posted_twice(tmp_path: Path) -> None:
         _post([bad])
 
 
+@pytest.mark.req("TER-PST-002")
+def test_a_session_with_no_turns_says_its_cost_is_an_estimate(tmp_path: Path) -> None:
+    empty = Session(tmp_path, "empty").ask(0, "Hello").write()
+    posting = _post([empty])
+    assert posting.total == Spend()
+    assert posting.estimate_reasons == ("no-cache-fields", "no-usage")
+
+
 @pytest.mark.req("TER-PST-005")
 def test_the_document_conforms_and_names_nothing(posting: Posting) -> None:
     doc = posting.as_dict()
@@ -168,7 +177,7 @@ def test_a_sample_shows_what_the_posted_turns_were_doing(posting: Posting) -> No
     assert set(samples) == {ONE, TWO}
     one = samples[ONE]
     assert one.prompts == ("=Add the widget", "Fix review")
-    assert one.files == ("widget.py",)
+    assert one.files == ("child.py", "widget.py")
     assert one.sessions == ("s1", "s2")
     assert one.first == START + timedelta(minutes=1)
     assert one.last == START + timedelta(minutes=41)
@@ -241,7 +250,6 @@ def test_the_command_reads_states_from_a_list_before_a_clone(tmp_path: Path) -> 
 def test_the_judging_sheet_is_private_and_runs_no_formula(tmp_path: Path) -> None:
     write_sessions(tmp_path / "in")
     sheet = tmp_path / "judge.csv"
-    sheet.write_text("old", encoding="utf-8")
     code, _, err = _run(tmp_path / "in", "--judge", sheet)
     assert code == 0 and "2 change(s) to judge" in err
     if os.name == "posix":
@@ -254,6 +262,33 @@ def test_the_judging_sheet_is_private_and_runs_no_formula(tmp_path: Path) -> Non
     assert one["first turn"] == "2026-12-01 10:01"
     assert one["prompts answered"] == "'=Add the widget\nFix review"
     assert one["head branch"] == "widget"
+    # A second run never writes over verdicts.
+    filled = sheet.read_bytes()
+    code, out, err = _run(tmp_path / "in", "--judge", sheet)
+    assert (code, out) == (2, "") and "exists; name a new file" in err
+    assert sheet.read_bytes() == filled
+    if os.name == "posix":  # nor through a planted link
+        (tmp_path / "link.csv").symlink_to(tmp_path / "elsewhere.csv")
+        code, out, _ = _run(tmp_path / "in", "--judge", tmp_path / "link.csv")
+        assert (code, out) == (2, "") and not (tmp_path / "elsewhere.csv").exists()
+
+
+@pytest.mark.req("TER-PST-006")
+def test_a_change_only_subagents_worked_on_still_shows_its_work(
+    tmp_path: Path,
+) -> None:
+    write = ("Write", {"file_path": "/w/new.py"})
+    session = Session(tmp_path, "s").ask(0, "Go")
+    session.shell(5, "gh pr create --head f", url(1))
+    session.shell(20, "git switch -c f", agent="a").turn(21, tool=write, agent="a")
+    session.shell(22, "git switch -c g").edit(23, "/w/other.py")
+    posting = _post(
+        [session.write()],
+        {ONE: ChangeState(ChangeOutcome.OPEN, opened_at=START, head="f")},
+    )
+    (sample,) = sample_postings(posting, 1, 1)
+    assert sample.prompts == ("Go",)
+    assert sample.files == ("new.py",)
 
 
 @pytest.mark.parametrize(
