@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -129,7 +130,8 @@ def test_labels_come_from_cost_and_usage_rows_when_the_price_row_has_none(
     )
     shipped = default_price_book()
     for model in book.models():
-        assert book.rate(model) == shipped.rate(model)
+        # FOCUS labels no cache lifetime, so a file prices no one-hour write.
+        assert book.rate(model) == replace(shipped.rate(model), cache_write_1h=None)
     without = _write(tmp_path, [{**r, "SkuPriceDetails": ""} for r in _full()])
     with pytest.raises(FocusPriceError, match="no SKU Price Details"):
         FocusSkuPriceBook(without)

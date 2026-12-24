@@ -80,7 +80,7 @@ def write_explain(tmp_path: Path, data: dict[str, Any]) -> Path:
 
 @pytest.mark.req("TER-EVT-001")
 def test_the_contract_defines_the_routing_kinds_as_unscored_lifecycle() -> None:
-    assert EVENT_SCHEMA_VERSION == "ter.event/0.5"  # 0.3 added the routing kinds
+    assert EVENT_SCHEMA_VERSION == "ter.event/0.6"  # 0.3 added the routing kinds
     assert {
         "ter.event/0.1",
         "ter.event/0.2",

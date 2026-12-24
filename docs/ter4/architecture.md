@@ -173,10 +173,10 @@ middle ([strategy.md](strategy.md)).
 | `models.CostModel` defaults, `config_parse.parse_cost_model("sonnet")`, `cost_model.PRICING` | `PriceBook` via `ter.adapters.driven.pricing` reading `ter/data/price_book.json` | `tests/unit/test_ter4_pricing.py`, `tests/contract/test_price_book.py` |
 
 Prices are data (ADR 0003): each entry in the price book names a model, its
-aliases, an `effective_from` date, four per-million-token USD rates and a
-source note.
+aliases, an `effective_from` date, four per-million-token USD rates, an
+optional fifth for one-hour cache writes, and a source note.
 
-## The event contract (`ter.event/0.5`)
+## The event contract (`ter.event/0.6`)
 
 Every harness adapter translates its native records into one neutral stream.
 Detectors reason about tool *kinds*, so supporting another agent means a new
@@ -216,6 +216,8 @@ kinds; 0.3 the five routing kinds; 0.4 the usage fields `model` and
 `cache_reported`, so a session is priced from its events alone (a GARE turn
 reports no cache fields, so its cost is marked estimated).
 0.5 added the kind `context.supplied` (TER-EVD-004).
+0.6 added the usage field `cache_creation_1h_tokens`, the part of a turn's
+cache writes billed at the one-hour rate (TER-SRC-032).
 Each version only adds, so the event log reads records of every earlier
 version unchanged (TER-OBS-011).
 Each event has a stable id derived from its source record, full provenance
@@ -237,10 +239,8 @@ flowchart LR
     classDef now fill:#fff4d6,stroke:#9a6b00,color:#16212a
 ```
 
-L0, L3 and L4 are met: every requirement at those levels is verified by a
-passing test. L1 and L2 have six requirements planned by
-[ADR 0009](../decisions/0009-the-change-as-the-unit-of-account.md) and are met
-again when those are verified. L5 Corrective is next; [strategy.md](strategy.md)
+L0 to L4 are met: every requirement at those levels is verified by a passing
+test (49, 35, 105, 35 and 22). L5 Corrective is next; [strategy.md](strategy.md)
 maps L5 and L6, their entry criteria, exit gates and build order.
 `ter.domain.Maturity` models the levels. A level is both a build gate (every
 requirement at that level verified) and a runtime ceiling

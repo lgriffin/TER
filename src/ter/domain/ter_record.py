@@ -1,6 +1,6 @@
 """The TER Record: a portable, content-free efficiency record of one session.
 
-ADR 0007. One JSON object (``ter.record/0.1``) per session says what was
+ADR 0007. One JSON object (``ter.record/0.2``) per session says what was
 consumed, what it did, what was verified and how sure TER is, so a billing
 or telemetry pipeline can join efficiency without reading the session. It
 is built here, by a pure function of an A3 report (the analysis, its cost
@@ -24,6 +24,12 @@ samples behind it.
 stream and of the evidence graph; :func:`record_differences` lists every
 figure two records disagree on, so a verifier can rebuild the record from
 the session it names and report each difference.
+
+**The whole spend** (TER-REC-007 to TER-REC-010). Subagent turns sit in
+``subagents``, apart from the session's own ``usage`` and ``cost``, because
+nothing about them was analysed. ``harness`` holds the harness's own total
+and the share of it that the priced usage of both blocks reaches, so a reader
+sees how much of the session the record covers.
 """
 
 from __future__ import annotations
@@ -35,20 +41,26 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from .calibration import Calibration
-from .costing import COST_CLASSES, SessionCost, session_date
-from .events import Event, TokenUsage
+from .costing import COST_CLASSES, SessionCost, TurnsCost, session_date
+from .events import Event, HarnessTotal, SubagentTurns, TokenUsage
 from .lean.a3 import A3Report
 from .lean.model import FindingKind
 from .outcome import CheckStatus
 
 __all__ = [
+    "FIRST_RECORD_SCHEMA",
+    "READABLE_RECORD_SCHEMAS",
     "RECORD_SCHEMA",
     "build_record",
     "events_digest",
     "record_differences",
 ]
 
-RECORD_SCHEMA = "ter.record/0.1"
+RECORD_SCHEMA = "ter.record/0.2"
+#: Counts the session's own turns only, with one figure for all cache writes.
+FIRST_RECORD_SCHEMA = "ter.record/0.1"
+#: The versions a reader accepts (ADR 0009).
+READABLE_RECORD_SCHEMAS = (FIRST_RECORD_SCHEMA, RECORD_SCHEMA)
 
 #: How the cost was split among activity classes (ADR 0007, TER-ANL-042).
 ALLOCATION = "whole-turn-by-generated-tokens"
@@ -66,8 +78,11 @@ def _digest(payload: object) -> str:
     return "sha256:" + hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
-def events_digest(events: Iterable[Event]) -> str:
+def events_digest(events: Iterable[Event], *, lifetimes: bool = True) -> str:
     """A digest of the event stream: what each event was, in order.
+
+    ``lifetimes=False`` leaves out the one-hour part of each turn's cache
+    writes: the digest of a record exported before TER read it.
 
     It covers each event's id, kind, actor, text, tool call, usage and
     timestamp, so a record can be tied to the log it was built from. The
@@ -96,6 +111,7 @@ def events_digest(events: Iterable[Event]) -> str:
                     e.usage.cache_read_tokens,
                     e.usage.cache_creation_tokens,
                     e.usage.model,
+                    *([e.usage.cache_creation_1h_tokens] if lifetimes else []),
                 ],
                 None if e.timestamp is None else e.timestamp.isoformat(),
             ]
@@ -115,6 +131,10 @@ def _tokens(turns: Sequence[TokenUsage]) -> dict[str, int]:
         "input": sum(u.input_tokens for u in turns),
         "cache_read": sum(u.cache_read_tokens for u in turns),
         "cache_write": sum(u.cache_creation_tokens for u in turns),
+        "cache_write_1h": sum(u.cache_writes[1] for u in turns),
+        "cache_write_unstated": sum(
+            u.cache_creation_tokens for u in turns if u.cache_lifetime_unstated
+        ),
         "output": sum(u.output_tokens for u in turns),
     }
 
@@ -124,7 +144,10 @@ def _usage(a3: A3Report) -> dict[str, object]:
     (``by_model``), so a FOCUS exporter can join each model's share to that
     model's billing rows (ADR 0008). A turn whose source names no model is
     under ``model: null``."""
-    turns = [s.usage for s in a3.analysis.steps if s.usage is not None]
+    return _usage_by_model([s.usage for s in a3.analysis.steps if s.usage is not None])
+
+
+def _usage_by_model(turns: Sequence[TokenUsage]) -> dict[str, object]:
     models = sorted({u.model for u in turns}, key=lambda m: (m is None, m or ""))
     return {
         **_tokens(turns),
@@ -188,7 +211,16 @@ def _findings(a3: A3Report, calibration: Calibration) -> list[dict[str, object]]
     return out
 
 
-def _outcome(a3: A3Report) -> dict[str, object]:
+def _spend(own: SessionCost | None, subagents: TurnsCost | None) -> float | None:
+    """What the session's priced turns cost, its subagents' included; None
+    when no turn was priced, which is not the same as free."""
+    costs = [c for c in (own, subagents) if c is not None]
+    if not any(c.turns > c.unpriced_turns for c in costs):
+        return None
+    return sum(c.usd for c in costs)
+
+
+def _outcome(a3: A3Report, spend: float | None) -> dict[str, object]:
     # No evidence, no verdict and no per-outcome figure (TER-REC-006).
     if a3.outcome is None:
         return {
@@ -197,6 +229,7 @@ def _outcome(a3: A3Report) -> dict[str, object]:
             "passed_checks": None,
             "failed_checks": None,
             "generated_tokens_per_verified_outcome": None,
+            "usd_per_verified_outcome": None,
         }
     verdict = a3.outcome
     per = a3.tokens_per_verified_outcome
@@ -207,6 +240,10 @@ def _outcome(a3: A3Report) -> dict[str, object]:
         "failed_checks": verdict.count(CheckStatus.FAILED)
         + verdict.count(CheckStatus.ERROR),
         "generated_tokens_per_verified_outcome": None if per is None else round(per, 1),
+        # One run has one outcome, so an accepted one cost all it spent.
+        "usd_per_verified_outcome": None
+        if per is None or spend is None
+        else round(spend, 6),
     }
 
 
@@ -226,12 +263,64 @@ def _cost(cost: SessionCost | None) -> dict[str, object] | None:
         "estimate_reasons": list(cost.estimate_reasons),
         "unpriced_turns": cost.unpriced_turns,
         "unpriced_models": list(cost.unpriced_models),
+        "unpriced_cache_write_1h_tokens": cost.unpriced_cache_write_1h_tokens,
         "by_token_type": {k: round(v, 6) for k, v in cost.by_token_type},
         "by_activity_class": {k: round(v, 6) for k, v in cost.by_activity_class},
         "output_by_activity_class": {
             k: round(v, 6) for k, v in cost.output_by_activity_class
         },
         "allocation": ALLOCATION,
+    }
+
+
+def _subagents(
+    found: SubagentTurns | None, cost: TurnsCost | None
+) -> dict[str, object] | None:
+    """The subagents' own turns (TER-REC-007), None when the source has none.
+
+    ``by_activity_class`` is null: no subagent turn was analysed, so what its
+    tokens did is unknown rather than any class.
+    """
+    if found is None:
+        return None
+    return {
+        "transcripts": found.transcripts,
+        "unread_records": found.unread_records,
+        "usage": _usage_by_model(found.turns),
+        "cost": None
+        if cost is None
+        else {
+            "usd": round(cost.usd, 6),
+            "estimated": cost.estimated,
+            "estimate_reasons": list(cost.estimate_reasons),
+            "unpriced_turns": cost.unpriced_turns,
+            "unpriced_models": list(cost.unpriced_models),
+            "unpriced_cache_write_1h_tokens": cost.unpriced_cache_write_1h_tokens,
+            "by_token_type": {k: round(v, 6) for k, v in cost.by_token_type},
+            "by_activity_class": None,
+        },
+    }
+
+
+def _harness(
+    total: HarnessTotal | None, spend: float | None
+) -> dict[str, object] | None:
+    """The harness's own total and the share of it the record prices.
+
+    The share is null when the total does not cover the session
+    (TER-REC-010), when no turn was priced, or when the total is zero.
+    """
+    if total is None:
+        return None
+    reached = (
+        spend / total.usd
+        if spend is not None and total.complete and total.usd > 0
+        else None
+    )
+    return {
+        "usd": round(total.usd, 6),
+        "complete": total.complete,
+        "priced_share": _ratio(reached),
     }
 
 
@@ -245,19 +334,25 @@ def build_record(
     tokenizer: str,
     detectors: str,
     calibration: Calibration,
+    subagents: SubagentTurns | None = None,
+    subagent_cost: TurnsCost | None = None,
+    harness_total: HarnessTotal | None = None,
 ) -> dict[str, object]:
-    """The ``ter.record/0.1`` object of one analysed session (TER-REC-001).
+    """The ``ter.record/0.2`` object of one analysed session (TER-REC-001).
 
     ``events`` are the session's events as read (for the digest), ``source``
     and ``coverage`` the source's format and record coverage, ``tokenizer``
     the tokenizer's name and ``detectors`` the detector fingerprint, so a
-    verifier knows what to rebuild the record with.
+    verifier knows what to rebuild the record with. ``subagents``,
+    ``subagent_cost`` and ``harness_total`` are what the source holds beside
+    the session's own events.
     """
     analysis = a3.analysis
     steps = analysis.steps
     models = sorted({s.usage.model for s in steps if s.usage and s.usage.model})
     day = session_date(s.timestamp for s in steps)
     sc = analysis.scorecard
+    spend = _spend(a3.cost, subagent_cost)
     return {
         "schema": RECORD_SCHEMA,
         "produced_by": {
@@ -284,9 +379,11 @@ def build_record(
         "usage": _usage(a3),
         "work": _work(a3),
         "findings": _findings(a3, calibration),
-        "outcome": _outcome(a3),
+        "outcome": _outcome(a3, spend),
         "shape": a3.shape.as_dict(),
         "cost": _cost(a3.cost),
+        "subagents": _subagents(subagents, subagent_cost),
+        "harness": _harness(harness_total, spend),
         "integrity": {
             "events_digest": events_digest(events),
             "evidence_digest": _digest(analysis.graph.as_dict()),

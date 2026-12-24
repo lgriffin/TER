@@ -1290,7 +1290,7 @@ requirements:
       A one-hour write is billed at twice the input price and a five-minute
       write at 1.25 times; one rate for both understates the cost (ADR
       0009).
-    status: planned
+    status: verified
 
   - id: TER-ANL-049
     pattern: unwanted
@@ -1302,7 +1302,33 @@ requirements:
     rationale: >-
       A missing rate is reported and never filled with the five-minute one,
       as an unpriced model is counted and never guessed.
-    status: planned
+    status: verified
+
+  - id: TER-ANL-050
+    pattern: unwanted
+    text: >-
+      If a turn's source states no lifetime for its cache writes, then
+      the costing shall price them at the five-minute rate and mark
+      the cost as estimated.
+    level: L2
+    source_points: [212]
+    rationale: >-
+      Five minutes is the lifetime a write has unless asked, but which
+      one it had is a guess that can be too low.
+    status: verified
+
+  - id: TER-ANL-051
+    pattern: unwanted
+    text: >-
+      If a model turn names a dated model id that the price book does
+      not name, then the costing shall count the turn as unpriced.
+    level: L2
+    source_points: [212]
+    rationale: >-
+      A dated id can carry another price than its family. The price
+      book names each dated id it prices, so the link is data with a
+      source and never a guess from the name's shape.
+    status: verified
 
   - id: TER-REC-007
     pattern: event-driven
@@ -1315,7 +1341,7 @@ requirements:
       Claude Code writes a subagent's turns to a file of its own, so a
       record of the parent alone leaves out work the session paid for (ADR
       0009).
-    status: planned
+    status: verified
 
   - id: TER-REC-008
     pattern: event-driven
@@ -1328,7 +1354,7 @@ requirements:
     rationale: >-
       A record that states its own coverage shows a reader what it did not
       count.
-    status: planned
+    status: verified
 
   - id: TER-REC-009
     pattern: event-driven
@@ -1341,4 +1367,16 @@ requirements:
     rationale: >-
       Tokens per verified outcome cannot be joined to a budget; the same
       figure in money can. TER-REC-006 still bars it without a verdict.
-    status: planned
+    status: verified
+
+  - id: TER-REC-010
+    pattern: unwanted
+    text: >-
+      If the harness's own cost total does not cover the whole
+      session, then the record exporter shall report no share of it.
+    level: L2
+    source_points: [213]
+    rationale: >-
+      A total written before the last model turn, or with a model the
+      harness could not price, would overstate the share reached.
+    status: verified

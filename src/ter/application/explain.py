@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from ..domain.costing import TurnsCost, price_turns, session_date
 from ..domain.events import EventKind, SessionTrace
 from ..domain.lean import A3Report, LeanAnalysis, TerMeasure, build_a3
 from ..domain.lean.grounding import RepositoryGrounding
@@ -43,6 +44,9 @@ class ExplainedSession:
     outcome: OutcomeVerdict | None = None
     #: The repository evidence the analysis was grounded on (L3), if any.
     grounding: RepositoryGrounding | None = None
+    #: What the subagents' own turns cost (TER-REC-007); None without
+    #: subagent turns in the trace or without prices.
+    subagent_cost: TurnsCost | None = None
 
 
 class ExplainSession:
@@ -128,7 +132,20 @@ class ExplainSession:
             ),
             verdict,
             grounding,
+            self._subagent_cost(trace, analysis),
         )
+
+    def _subagent_cost(
+        self, trace: SessionTrace, analysis: LeanAnalysis
+    ) -> TurnsCost | None:
+        if self._prices is None or trace.subagents is None:
+            return None
+        # The date the session's own turns are priced on; a session with no
+        # step of its own is dated by whatever else it recorded.
+        on = session_date(s.timestamp for s in analysis.steps) or session_date(
+            e.timestamp for e in trace.events
+        )
+        return price_turns(trace.subagents.turns, self._prices, on)
 
     def _judge(
         self, outcome_ref: str | Path | None, contract: AcceptanceContract | None

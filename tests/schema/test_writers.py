@@ -41,7 +41,7 @@ POLICIES = REPO_ROOT / "docs" / "examples" / "policies" / "l4-advisory.json"
 GARE = REPO_ROOT / "tests" / "fixtures" / "gare"
 AT = datetime(2026, 10, 14, 12, 0, tzinfo=UTC)
 RECORDS = GOLDEN_DIR / "snapshots" / "record"
-RECORD = "ter.record/0.1"
+RECORD = "ter.record/0.2"
 CALIBRATION = "ter.calibration/1"
 SHIPPED_CALIBRATION = REPO_ROOT / "src" / "ter" / "data" / "calibration.json"
 
@@ -125,7 +125,7 @@ def test_event_records_cover_both_harnesses_tools_and_usage() -> None:
 @pytest.mark.req("TER-TST-002")
 def test_every_event_record_conforms() -> None:
     for record in _event_records():
-        assert_conforms("ter.event/0.5", record)
+        assert_conforms("ter.event/0.6", record)
 
 
 @pytest.mark.req("TER-TST-002")

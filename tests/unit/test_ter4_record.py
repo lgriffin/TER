@@ -1,4 +1,4 @@
-"""The TER Record (``ter.record/0.1``, ADR 0007, TER-REC-001 to TER-REC-006)."""
+"""The TER Record (``ter.record/0.2``, ADR 0007, TER-REC-001 to TER-REC-006)."""
 
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def _record(
         events,
         source="claude-code-jsonl",
         coverage=1.0,
-        event_schema="ter.event/0.5",
+        event_schema="ter.event/0.6",
         tokenizer="regex",
         detectors=detector_fingerprint(analysis),
         calibration=calibration or default_calibration().calibration(),
@@ -112,6 +112,8 @@ class TestRecordContents:
             "input": 3_000_000,
             "cache_read": 0,
             "cache_write": 0,
+            "cache_write_1h": 0,
+            "cache_write_unstated": 0,
             "output": 30_000,
             "by_model": [
                 {
@@ -120,6 +122,8 @@ class TestRecordContents:
                     "input": 3_000_000,
                     "cache_read": 0,
                     "cache_write": 0,
+                    "cache_write_1h": 0,
+                    "cache_write_unstated": 0,
                     "output": 30_000,
                 }
             ],
@@ -383,6 +387,8 @@ def test_usage_is_split_by_the_model_that_served_each_turn() -> None:
             "input": 20,
             "cache_read": 0,
             "cache_write": 3,
+            "cache_write_1h": 0,
+            "cache_write_unstated": 3,
             "output": 0,
         },
         {
@@ -391,6 +397,8 @@ def test_usage_is_split_by_the_model_that_served_each_turn() -> None:
             "input": 11,
             "cache_read": 0,
             "cache_write": 0,
+            "cache_write_1h": 0,
+            "cache_write_unstated": 0,
             "output": 3,
         },
         {
@@ -399,6 +407,8 @@ def test_usage_is_split_by_the_model_that_served_each_turn() -> None:
             "input": 5,
             "cache_read": 7,
             "cache_write": 0,
+            "cache_write_1h": 0,
+            "cache_write_unstated": 0,
             "output": 0,
         },
     ]

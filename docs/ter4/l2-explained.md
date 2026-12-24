@@ -345,15 +345,20 @@ Definitions of the headline measures:
   whose model has no price is counted in `unpriced_turns` and named in
   `unpriced_models`, never guessed.
 - **Carrying cost.** A context item is paid for on the first model turn after
-  it entered (cache-write rate when that turn shows cache activity, else the
-  input rate) and on every later turn (cache-read rate, else input). This
+  it entered (the rate of that turn's cache writes when it shows cache
+  activity, else the input rate) and on every later turn (cache-read rate, else input). This
   assumes the context is kept until the session ends; compaction is not seen.
   Context tokens are the tokenizer's count of the tool output, not provider
   figures.
 - **Estimated.** `cost.estimated` is true, with `estimate_reasons`, when a
   turn's usage had no cache fields (`TokenUsage.cache_reported` is false:
   GARE exports, or Claude Code records without them), when the session has no
-  usage, no timestamp (the latest prices are used), or unpriced turns.
+  usage, no timestamp (the latest prices are used), or unpriced turns, when
+  cache writes have no stated lifetime (priced at the five-minute rate,
+  TER-ANL-050), or when one-hour writes have no rate (left out and counted in
+  `unpriced_cache_write_1h_tokens`, TER-ANL-049).
+- **Own turns only.** `cost` covers the session's own transcript. What its
+  subagents spent is in the [TER Record](record.md) (TER-REC-007).
   Reconciling these figures with real billing is issue #40.
 - **Cost by token type and by activity class** (TER-ANL-042, TER-ANL-043,
   [ADR 0007](../decisions/0007-the-ter-record.md)). `cost.by_token_type`
@@ -388,7 +393,7 @@ decided here.
 ### The TER Record
 
 `ter.domain.ter_record.build_record` turns an A3 into a content-free
-`ter.record/0.1` object (TER-REC-001 to TER-REC-006,
+`ter.record/0.2` object (TER-REC-001 to TER-REC-006,
 [ADR 0007](../decisions/0007-the-ter-record.md)): usage, tokens by activity
 class, flow efficiency, findings per detector with the judged samples
 behind each (`src/ter/data/calibration.json`, read through the

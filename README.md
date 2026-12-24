@@ -59,7 +59,7 @@ flowchart LR
   source, tokenizer or outcome source without forking TER
   ([ADR 0005](docs/decisions/0005-admitting-external-capabilities.md)).
 - **A portable Record, upstream of the bill.** `ter record export` writes a
-  content-free `ter.record/0.1` (identifiers, counts and digests only) that
+  content-free `ter.record/0.2` (identifiers, counts and digests only) that
   anyone can rebuild from the session and check with `ter record verify`
   ([ADR 0007](docs/decisions/0007-the-ter-record.md)). Around it sit
   adapters that read and write files by a pinned version, never an SDK
@@ -74,18 +74,16 @@ flowchart LR
 ### Maturity levels
 
 TER 4 is delivered in seven levels. A level is claimed only when every
-requirement at that level is verified by a passing test. **TER 4 runs at
-L4 Advisory.** L0 to L4 were all met on 26 November 2026; L1 and L2 are open
-again for six planned requirements that complete what a Record counts
-([ADR 0009](docs/decisions/0009-the-change-as-the-unit-of-account.md)). The
+requirement at that level is verified by a passing test. **L0 to L4 are met:
+TER 4 is at L4 Advisory**, and L5 Corrective is next. The
 [strategy and maturity roadmap](docs/ter4/strategy.md) says what was checked
 on real sessions, what is still unproven, and how L4 to L6 will be built.
 
 | Level | Name | Adds | Status | Requirements verified | Points done / partial / not started |
 |---|---|---|---|---:|---:|
 | L0 | Measured | TER 3 parity inside the hexagon: event contract, scoring, dated prices, no intervention below L4, adapter conformance kit | Met; CI gate | 49 of 49 | 13 / 1 / 0 |
-| L1 | Observed | Event stream as the core boundary, Claude Code hooks (Stop and SubagentStop included), hook recorder, live = batch, OpenTelemetry GenAI source | One requirement planned (ADR 0009); CI gate; hook ids checked on real recordings | 33 of 34 | 16 / 1 / 0 |
-| L2 | Explained | Lean model, waste detectors, evidence graph, scorecard, A3, outcome verdict, redacted corpus import, TER Record, FOCUS prices and billing join | Five requirements planned (ADR 0009); CI gate; detectors calibrated on real sessions | 97 of 102 | 55 / 5 / 3 |
+| L1 | Observed | Event stream as the core boundary, Claude Code hooks (Stop and SubagentStop included), hook recorder, live = batch, OpenTelemetry GenAI source | Met; CI gate; hook ids checked on real recordings | 35 of 35 | 16 / 1 / 0 |
+| L2 | Explained | Lean model, waste detectors, evidence graph, scorecard, A3, outcome verdict, redacted corpus import, TER Record, FOCUS prices and billing join | Met; CI gate; detectors calibrated on real sessions | 105 of 105 | 58 / 5 / 0 |
 | L3 | Grounded | Repository evidence (symbols, imports, tests, call edges, Git), change surface, architecture contracts, context bundles, advisory routing | Met; gated in CI | 35 of 35 | 25 / 23 / 0 |
 | L4 | Advisory | Intervention engine, declarative policies, ledger, live advice through the hook, its follow-up, the control loop, control-chart triggers, read-only MCP server | Met; CI gate; advice awaits real use | 22 of 22 | 20 / 8 / 4 |
 | L5 | Corrective | Calibration, benchmarks, opt-in corrective actions | Not started | 0 of 12 | 1 / 5 / 15 |
@@ -221,7 +219,7 @@ keep them outside the repository and redact before sharing. Details in the
 ### Share a session: the TER Record and upstream adapters
 
 ```bash
-python -m ter record export session.jsonl --out r.json   # content-free ter.record/0.1
+python -m ter record export session.jsonl --out r.json   # content-free ter.record/0.2
 python -m ter record verify r.json session.jsonl         # rebuild it from the session, list any difference
 python -m ter record export spans.json --out r.json      # the same from an OpenTelemetry GenAI span export
 python -m ter record export session.jsonl --prices sku_price.csv --out r.json   # priced from a FOCUS 1.5 SKU Price file

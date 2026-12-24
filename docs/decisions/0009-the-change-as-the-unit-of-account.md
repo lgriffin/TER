@@ -78,6 +78,21 @@ per session hides both.
 - A FOCUS price file whose cache-write rows do not state a lifetime gives no
   one-hour rate, so TER-ANL-049 applies to it.
 
+## Stage C0 as built (24 Dec 2026)
+
+- `ter.record/0.2` holds the new blocks. `ter.record/0.1` still reads and
+  verifies on what it holds; its cost can differ, because one-hour writes now
+  have a price.
+- Four requirements were found while building and entered with it:
+  TER-SRC-033 (a turn several transcripts repeat counts once), TER-ANL-050
+  (writes of no stated lifetime are priced as five-minute ones and marked
+  estimated), TER-ANL-051 (a dated id the book does not name is unpriced)
+  and TER-REC-010 (no share of a harness total that does not cover the
+  session).
+- All ten are verified, so L1 and L2 are met again. The rerun of the 61
+  sessions is described in [record.md](../ter4/record.md), without its
+  dollar figures, because which of them may be published is not decided.
+
 ## Not decided here
 
 - The change record itself: its name, its schema and its requirements.

@@ -250,7 +250,9 @@ class TestTer3ReadsThePriceBook:
             t.cached_read_per_mtok,
             t.cached_write_per_mtok,
         ) == rates
-        assert default_price_book().rate(tier) == Rates(*rates)
+        assert default_price_book().rate(tier) == Rates(
+            *rates, cache_write_1h=2 * t.input_per_mtok
+        )
 
 
 @pytest.mark.req("TER-ANL-047")

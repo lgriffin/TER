@@ -72,7 +72,7 @@ def test_corpus_import_redacts_into_a_manifest(cli: Cli, workdir: Path) -> None:
 def test_record_export_then_verify(cli: Cli, workdir: Path) -> None:
     cli.ter4("record", "export", str(SAMPLE), "--out", "s.record.json").ok()
     record = json.loads((workdir / "s.record.json").read_text(encoding="utf-8"))
-    assert record["schema"] == "ter.record/0.1"
+    assert record["schema"] == "ter.record/0.2"
     assert (
         "Verified"
         in cli.ter4("record", "verify", "s.record.json", str(SAMPLE)).ok().out
@@ -140,7 +140,7 @@ def test_mcp_server_answers_a_client_over_stdio(cli: Cli, workdir: Path) -> None
     assert answers[0]["result"]["protocolVersion"] == "2025-06-18"
     assert len(answers[1]["result"]["tools"]) == 4
     record = answers[2]["result"]["structuredContent"]
-    assert record["schema"] == "ter.record/0.1"
+    assert record["schema"] == "ter.record/0.2"
     # The default quiet period refuses a session written a moment ago.
     live = cli.ter4(
         "mcp",

@@ -68,6 +68,7 @@ def event_to_record(event: Event) -> dict[str, Any]:
             "cache_read_tokens": usage.cache_read_tokens,
             "model": usage.model,
             "cache_reported": usage.cache_reported,
+            "cache_creation_1h_tokens": usage.cache_creation_1h_tokens,
         },
     }
 
@@ -148,6 +149,10 @@ def _usage(usage: Mapping[str, Any]) -> TokenUsage:
         cache_reported=reported
         if reported is not None
         else bool(cache_creation or cache_read),
+        # Records before ter.event/0.6 did not say.
+        cache_creation_1h_tokens=_optional_int(
+            usage.get("cache_creation_1h_tokens"), "cache_creation_1h_tokens"
+        ),
     )
 
 

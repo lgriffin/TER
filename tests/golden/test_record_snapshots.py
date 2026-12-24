@@ -19,8 +19,7 @@ from ter.adapters.driven.embedders import HashingEmbedder
 from ter.adapters.driven.ter3 import Ter3Scorer
 from ter.adapters.driven.tokenizers import RegexTokenizer
 from ter.application import ExplainSession
-from ter.domain.lean.control import detector_fingerprint
-from ter.domain.ter_record import build_record
+from ter.application.export_record import record_of
 
 from .conftest import CORPUS, assert_matches_snapshot
 from .test_cost_snapshots import _book
@@ -35,16 +34,8 @@ def record(name: str) -> dict[str, Any]:
         prices=_book(),
     )
     explained = use_case(CORPUS[name])
-    trace = explained.trace
-    doc = build_record(
-        explained.a3,
-        trace.events,
-        source=trace.source_format,
-        coverage=trace.coverage,
-        event_schema=trace.schema_version,
-        tokenizer="regex",
-        detectors=detector_fingerprint(explained.analysis),
-        calibration=default_calibration().calibration(),
+    doc = record_of(
+        explained, tokenizer="regex", calibration=default_calibration().calibration()
     )
     loaded: dict[str, Any] = json.loads(json.dumps(doc))
     return loaded
