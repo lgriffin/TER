@@ -36,6 +36,7 @@ from ..domain.changes import (
 )
 from ..domain.costing import TurnsCost, price_turns, session_date
 from ..domain.events import (
+    Actor,
     EventId,
     EventKind,
     SessionFormatError,
@@ -299,10 +300,20 @@ def post_sessions(
         changes,
         tuple((u, spend(PostedTurn(None, unposted=u))) for u in Unposted),
         sum((_spend(s.cost) for s in sessions), Spend()),
-        tuple(sorted({r for s in sessions for r in s.cost.estimate_reasons})),
+        tuple(
+            sorted({r for s in sessions if _ran(s) for r in s.cost.estimate_reasons})
+        ),
     )
     _add_up(posting)
     return posting
+
+
+def _ran(session: PostedSession) -> bool:
+    """Whether a model answered in the session. One that ended first has no
+    usage because it cost nothing, so its price is no estimate."""
+    return bool(session.turns) or any(
+        e.actor is Actor.ASSISTANT for e in session.trace.events
+    )
 
 
 def _by_target(

@@ -150,11 +150,18 @@ def test_a_session_is_never_posted_twice(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("TER-PST-002")
-def test_a_session_with_no_turns_says_its_cost_is_an_estimate(tmp_path: Path) -> None:
-    empty = Session(tmp_path, "empty").ask(0, "Hello").write()
-    posting = _post([empty])
+def test_only_a_session_a_model_answered_makes_the_cost_an_estimate(
+    tmp_path: Path,
+) -> None:
+    unanswered = Session(tmp_path, "unanswered").ask(0, "Hello")
+    posting = _post([unanswered.write()])
+    assert posting.total == Spend() and posting.estimate_reasons == ()
+    # Answered, with no usage recorded: what it cost is not known.
+    silent = Session(tmp_path, "silent").ask(0, "Hello").turn(1)
+    del silent.records[-1]["message"]["usage"]
+    posting = _post([silent.write()])
     assert posting.total == Spend()
-    assert posting.estimate_reasons == ("no-cache-fields", "no-usage")
+    assert "no-usage" in posting.estimate_reasons
 
 
 @pytest.mark.req("TER-PST-005")
