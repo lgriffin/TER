@@ -140,8 +140,11 @@ class ExplainSession:
     ) -> TurnsCost | None:
         if self._prices is None or trace.subagents is None:
             return None
-        # The session's own date, so one session is priced by one set of prices.
-        on = session_date(s.timestamp for s in analysis.steps)
+        # The date the session's own turns are priced on; a session with no
+        # step of its own is dated by whatever else it recorded.
+        on = session_date(s.timestamp for s in analysis.steps) or session_date(
+            e.timestamp for e in trace.events
+        )
         return price_turns(trace.subagents.turns, self._prices, on)
 
     def _judge(

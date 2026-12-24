@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, replace
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 from ter_calculator.loader import load_session
 from ter_calculator.models import ContentBlock, Message
@@ -250,7 +250,7 @@ class ClaudeCodeJsonlSource:
             subagents=subagents,
             harness_total=_harness_total(
                 scan,
-                ran=any(e.usage is not None for e in events)
+                ran=bool(scan.message_ids)
                 or (subagents is not None and bool(subagents.turns)),
             ),
         )
@@ -451,23 +451,27 @@ def _harness_total(scan: _Scan, *, ran: bool) -> HarnessTotal | None:
     return None if total is not None and total.usd == 0 and ran else total
 
 
+def _is_count(value: object) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
 def _count(value: object) -> int:
     """A token count; anything that is not one reads as 0, as absent."""
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        return 0
-    return value
+    return value if _is_count(value) else 0
 
 
 def _one_hour(usage: object) -> int | None:
     """One-hour cache-write tokens of a usage block, None when it does not say.
 
     The block's ``cache_creation`` splits ``cache_creation_input_tokens`` by
-    lifetime. A split that does not add up to it is not believed.
+    lifetime. A split that holds anything but counts, or does not add up to
+    it, is not believed.
     """
     split = usage.get("cache_creation") if isinstance(usage, dict) else None
     if not isinstance(usage, dict) or not isinstance(split, dict):
         return None
-    if not any(key in split for key in _LIFETIME_KEYS):
+    stated = [split[key] for key in _LIFETIME_KEYS if key in split]
+    if not stated or not all(_is_count(value) for value in stated):
         return None
     five_minutes, one_hour = (_count(split.get(key)) for key in _LIFETIME_KEYS)
     if five_minutes + one_hour != _count(usage.get("cache_creation_input_tokens")):
@@ -633,10 +637,11 @@ def _subagent_turns(path: Path, own: frozenset[str]) -> SubagentTurns | None:
                 if not isinstance(usage, dict) or model == HARNESS_MODEL:
                     continue
                 key = _message_id(record, message, line_number)
+                if key.startswith("line:"):
+                    # Named by its place in this file alone, so it is no copy.
+                    key = f"{agent_id}:{key}"
                 if key in own:
                     continue
-                if key.startswith("line:"):
-                    key = f"{agent_id}:{key}"
                 turn = TokenUsage(
                     input_tokens=_count(usage.get("input_tokens")),
                     output_tokens=_count(usage.get("output_tokens")),

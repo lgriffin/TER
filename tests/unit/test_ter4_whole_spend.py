@@ -30,6 +30,7 @@ from ter.domain.costing import EstimateReason, price_turns, write_rate
 from ter.domain.events import HarnessTotal, SubagentTurns
 from ter.domain.outcome import CheckEvidence, CheckStatus, OutcomeEvidence
 from ter.domain.pricing import TokenCounts, usage_cost
+from ter.domain.ter_record import _harness, events_digest
 
 DAY = date(2026, 12, 1)
 M = 1_000_000
@@ -184,7 +185,9 @@ class TestWritesByLifetime:
             "100",
             None,
             {"ephemeral_5m_input_tokens": 1, "ephemeral_1h_input_tokens": 1},
-            {"ephemeral_5m_input_tokens": True, "ephemeral_1h_input_tokens": "99"},
+            {"ephemeral_5m_input_tokens": 100, "ephemeral_1h_input_tokens": "9"},
+            {"ephemeral_5m_input_tokens": 100, "ephemeral_1h_input_tokens": -1},
+            {"ephemeral_5m_input_tokens": 100, "ephemeral_1h_input_tokens": False},
         ],
     )
     def test_a_split_that_does_not_add_up_is_not_believed(
@@ -236,7 +239,8 @@ class TestPricingByLifetime:
     def test_context_enters_at_the_turn_s_own_mix_of_lifetimes(self) -> None:
         mixed = TokenUsage(cache_creation_tokens=4, cache_creation_1h_tokens=1)
         assert write_rate(mixed, RATES) == pytest.approx((3 * 1.25 + 2.0) / 4)
-        assert write_rate(mixed, NO_1H) == 1.25
+        # As in the turn's cost, one-hour writes with no rate add nothing.
+        assert write_rate(mixed, NO_1H) == pytest.approx(3 * 1.25 / 4)
         assert write_rate(TokenUsage(cache_read_tokens=4), RATES) == 1.25
         unstated = TokenUsage(cache_creation_tokens=4)
         assert write_rate(unstated, RATES) == 1.25
@@ -256,7 +260,8 @@ class TestPricingByLifetime:
     @pytest.mark.req("TER-ANL-049")
     def test_the_arithmetic_refuses_to_price_them(self) -> None:
         counts = TokenCounts(cache_write_1h=1)
-        with pytest.raises(ValueError, match="no one-hour cache-write price"):
+        message = "^these rates have no one-hour cache-write price$"
+        with pytest.raises(ValueError, match=message):
             usage_cost(counts, NO_1H)
         assert usage_cost(TokenCounts(cache_write=M), NO_1H) == 1.25
         assert usage_cost(TokenCounts(cache_write_1h=M), RATES) == 2.0
@@ -288,6 +293,26 @@ class TestPricingByLifetime:
         for bad in ("2", None, True, -1):
             with pytest.raises(ValueError, match="malformed"):
                 book(cache_write_1h=bad)
+
+    @pytest.mark.req("TER-ANL-049")
+    def test_unpriced_tokens_add_up_over_turns(self) -> None:
+        turn = TokenUsage(
+            cache_creation_tokens=3, cache_creation_1h_tokens=3, model="old"
+        )
+        cost = price_turns([turn, turn], BOOK, DAY)
+        assert cost.unpriced_cache_write_1h_tokens == 6 and cost.usd == 0.0
+
+    @pytest.mark.req("TER-ANL-048")
+    def test_a_free_one_hour_write_is_free_and_not_unpriced(self) -> None:
+        free = Rates(1.0, 10.0, 0.1, 1.25, 0.0)
+        book = InMemoryPriceBook([PriceEntry("m", date(2020, 1, 1), free)])
+        turn = TokenUsage(
+            cache_creation_tokens=M, cache_creation_1h_tokens=M, model="m"
+        )
+        cost = price_turns([turn], book, DAY)
+        assert cost.usd == 0.0 and not cost.estimated
+        assert dict(cost.by_token_type)["cache_write"] == 0.0
+        assert write_rate(turn, free) == 0.0
 
     @pytest.mark.req("TER-ANL-050")
     def test_an_unstated_lifetime_is_priced_as_five_minutes_and_estimated(
@@ -420,12 +445,74 @@ class TestSubagents:
         del claimed["cost"]["unpriced_cache_write_1h_tokens"]
         for tokens in (claimed["usage"], *claimed["usage"]["by_model"]):
             del tokens["cache_write_1h"], tokens["cache_write_unstated"]
+        claimed["produced_by"]["event_schema"] = "ter.event/0.5"
+        events = ClaudeCodeJsonlSource().read(path).events
+        old_digest = events_digest(events, lifetimes=False)
+        claimed["integrity"]["events_digest"] = old_digest
         calibration = default_calibration().calibration()
         check = check_record(
             claimed, _explain(path), tokenizer="regex", calibration=calibration
         )
-        assert check.ok
+        assert check.differences == () and check.ok
         assert any("subagents" in note for note in check.notes)
+
+    def test_amounts_are_rounded_to_a_millionth_of_a_dollar(
+        self, tmp_path: Path
+    ) -> None:
+        odd = _usage(tokens_in=1, out=1, read=7)
+        path = _session(
+            tmp_path, _turn("a", odd), _total(0.12345678), one=[_turn("b", odd)]
+        )
+        record = _record(path, CheckStatus.PASSED)
+        # 1 x $1 + 1 x $10 + 7 x $0.10 a million = $0.0000117 a transcript.
+        assert record["cost"]["usd"] == 0.000012
+        assert record["cost"]["by_token_type"]["cache_read"] == 0.000001
+        assert record["subagents"]["cost"]["usd"] == 0.000012
+        assert record["subagents"]["cost"]["by_token_type"]["cache_read"] == 0.000001
+        assert record["outcome"]["usd_per_verified_outcome"] == 0.000023
+        assert record["harness"]["usd"] == 0.123457
+
+    def test_a_session_with_no_step_is_dated_by_its_other_events(
+        self, tmp_path: Path
+    ) -> None:
+        book = InMemoryPriceBook(
+            [
+                PriceEntry("m", date(2026, 1, 1), RATES),
+                PriceEntry("m", date(2026, 12, 20), Rates(9.0, 90.0, 9.0, 9.0)),
+            ]
+        )
+        path = tmp_path / "s.jsonl"
+        stop = {
+            "type": "system",
+            "subtype": "stop_hook_summary",
+            "uuid": "stop",
+            "sessionId": "s",
+            "timestamp": "2026-12-01T10:00:00.000Z",
+        }
+        late = _turn("x", None, model="<synthetic>")
+        late["message"]["content"] = []
+        _write(path, [late, stop])
+        agent = tmp_path / "s" / "subagents" / "agent-one.jsonl"
+        _write(agent, [_turn("b", _usage(out=M))])
+        explained = _explain(path, prices=book)
+        assert explained.analysis.steps == () and explained.trace.events
+        assert explained.subagent_cost is not None
+        assert explained.subagent_cost.usd == pytest.approx(10.0)
+
+
+@pytest.mark.req("TER-REC-005")
+def test_the_digest_covers_each_turn_s_cache_lifetimes(tmp_path: Path) -> None:
+    """Moving one-hour writes between two turns leaves every sum as it was."""
+
+    def digest(name: str, *splits: tuple[int, int], lifetimes: bool = True) -> str:
+        turns = [_turn(str(i), _usage(split=s)) for i, s in enumerate(splits)]
+        path = _session(tmp_path / name, *turns)
+        events = ClaudeCodeJsonlSource().read(path).events
+        return events_digest(events, lifetimes=lifetimes)
+
+    one, other = ((0, 5), (5, 0)), ((5, 0), (0, 5))
+    assert digest("a", *one) != digest("b", *other)
+    assert digest("a", *one, lifetimes=False) == digest("b", *other, lifetimes=False)
 
 
 def _turns(path: Path) -> SubagentTurns:
@@ -478,6 +565,14 @@ class TestEachTurnOnce:
             ],
         )
         assert len(_turns(path).turns) == 5
+
+    def test_unnamed_turns_at_one_line_of_two_files_are_two_turns(
+        self, tmp_path: Path
+    ) -> None:
+        turn = _turn("b", _usage(out=1))
+        del turn["message"]["id"], turn["requestId"], turn["uuid"]
+        path = _session(tmp_path, turn, one=[_user(), turn])
+        assert len(_turns(path).turns) == 1
 
     def test_harness_messages_and_other_records_are_no_turns(
         self, tmp_path: Path
@@ -582,6 +677,8 @@ class TestHarnessTotalThatFallsShort:
     def test_zero_for_a_session_that_ran_is_no_total(self, tmp_path: Path) -> None:
         ran = _session(tmp_path / "own", _turn("a", _usage(tokens_in=M)), _total(0))
         assert ClaudeCodeJsonlSource().read(ran).harness_total is None
+        silent = _session(tmp_path / "silent", _turn("a", None), _total(0))
+        assert ClaudeCodeJsonlSource().read(silent).harness_total is None
         agent = _session(tmp_path / "sub", _total(0), one=[_turn("b", _usage(out=1))])
         assert ClaudeCodeJsonlSource().read(agent).harness_total is None
 
@@ -589,6 +686,9 @@ class TestHarnessTotalThatFallsShort:
         path = _session(tmp_path, _total(0), one=[_user()])
         assert ClaudeCodeJsonlSource().read(path).harness_total == HarnessTotal(0.0)
         assert _record(path)["harness"]["priced_share"] is None
+        # Nor is a share of zero dollars a number, whatever TER priced.
+        block = _harness(HarnessTotal(0.0), 1.0)
+        assert block is not None and block["priced_share"] is None
 
     def test_an_unpriced_session_reaches_an_unknown_share(self, tmp_path: Path) -> None:
         turn = _turn("a", _usage(tokens_in=M), model="nobody")

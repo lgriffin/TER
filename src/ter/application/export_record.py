@@ -21,7 +21,7 @@ from typing import Any
 
 from ..domain.calibration import Calibration
 from ..domain.lean.control import detector_fingerprint
-from ..domain.ter_record import build_record, record_differences
+from ..domain.ter_record import build_record, events_digest, record_differences
 from .explain import ExplainedSession
 
 __all__ = ["RecordCheck", "check_record", "record_of", "ter_mode_of"]
@@ -88,11 +88,18 @@ def check_record(
         )
     if "subagents" not in claimed:
         _drop_whole_spend(rebuilt)
+        rebuilt["integrity"]["events_digest"] = events_digest(
+            explained.trace.events, lifetimes=False
+        )
+        produced = claimed.get("produced_by")
+        if isinstance(produced, Mapping):
+            # The contract version moved with the figures, not with the session.
+            rebuilt["produced_by"]["event_schema"] = produced.get("event_schema")
         notes.append(
             "subagents, harness, usd_per_verified_outcome and cache-write "
             "lifetimes not compared: the record was exported before TER "
-            "counted them; cost can differ because one-hour cache writes now "
-            "have a price of their own. Export it again to count them"
+            "counted them. A cost that differs can be the new price of "
+            "one-hour cache writes. Export it again to count them"
         )
     return RecordCheck(
         same_session=named == rebuilt["integrity"]["events_digest"],

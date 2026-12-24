@@ -65,7 +65,9 @@ names and every figure matches, 1 when not, 2 when either cannot be read.
   is null when a model turn follows the total or the harness met a model it
   could not price, and it can pass 1. A total of zero for a session whose
   models ran is read as no total. `usd_per_verified_outcome` is the whole
-  spend of an accepted session, and null when no turn was priced.
+  spend of an accepted session, and null when no turn was priced. One limit:
+  `cost-state` carries no time, so a background subagent that works on after
+  the last total is not noticed, and the share then reads high.
 - **Cache writes by lifetime** (TER-SRC-032, TER-ANL-048 to TER-ANL-050). A
   one-hour write costs twice the input price and a five-minute one 1.25 times
   it. Writes of no stated lifetime are priced as five-minute ones and mark
@@ -144,3 +146,28 @@ Over the whole corpus the waste share is smaller than the 7-session sample
 suggested (3.1% of cost, not 7.7%), and pricing it by output alone still
 understates it about threefold. Almost all of it is uncertain, so the
 number to watch is how much of that the judged samples confirm.
+
+### The whole spend (24 Dec 2026)
+
+The same 61 sessions, exported with subagent turns and cache lifetimes
+counted (stage C0). Every export succeeded, every Record conforms to its
+schema and no turn was unpriced:
+
+| | Turns | USD |
+|---|---:|---:|
+| The sessions' own turns | 6,379 | 946.70 |
+| Their subagents, 225 transcripts | 11,104 | 1,109.10 |
+| Together | 17,483 | 2,055.80 |
+
+That is $0.76 less than the read that prompted the work, which counted 13
+subagent turns that repeat a turn of the parent.
+
+Forty-nine sessions carry a harness total to compare with. On those TER
+prices $1,953.40 of Claude Code's $2,284.40, or 85.5%, just over the 85% the
+stage asks for. The share runs from 73.1% to 100% with a median of 97.3%, and
+six sessions hold $281.20 of the $331.00 gap. Claude Code counts more cache
+reads than the transcripts show, so the likely cause is usage the
+transcripts do not hold; it has not been traced.
+
+Of the sessions' own cost, $0.79 is avoidable and $27.08 uncertain. The
+subagents' $1,109.10 has no activity class, because nothing analysed it.

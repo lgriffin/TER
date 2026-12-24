@@ -359,12 +359,13 @@ def price_turns(
 
 def write_rate(usage: TokenUsage, rates: Rates) -> float:
     """What a token entering the cache on this turn costs: the turn's own mix
-    of lifetimes, the five-minute rate when it wrote none."""
+    of lifetimes, the five-minute rate when it wrote none. One-hour writes
+    without a rate add nothing, as in the turn's own cost (TER-ANL-049)."""
     writes, writes_1h = usage.cache_writes
-    if rates.cache_write_1h is None or not writes_1h:
+    if not writes_1h:
         return rates.cache_write
-    total = writes + writes_1h
-    return (writes * rates.cache_write + writes_1h * rates.cache_write_1h) / total
+    priced = writes * rates.cache_write + writes_1h * (rates.cache_write_1h or 0.0)
+    return priced / (writes + writes_1h)
 
 
 def price_session(

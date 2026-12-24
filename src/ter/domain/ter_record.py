@@ -72,11 +72,11 @@ def _digest(payload: object) -> str:
     return "sha256:" + hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
-def events_digest(events: Iterable[Event]) -> str:
+def events_digest(events: Iterable[Event], *, lifetimes: bool = True) -> str:
     """A digest of the event stream: what each event was, in order.
 
-    Cache-write lifetimes are left out, so a record exported before TER read
-    them still names its session; ``usage`` holds them, and is compared.
+    ``lifetimes=False`` leaves out the one-hour part of each turn's cache
+    writes: the digest of a record exported before TER read it.
 
     It covers each event's id, kind, actor, text, tool call, usage and
     timestamp, so a record can be tied to the log it was built from. The
@@ -105,6 +105,7 @@ def events_digest(events: Iterable[Event]) -> str:
                     e.usage.cache_read_tokens,
                     e.usage.cache_creation_tokens,
                     e.usage.model,
+                    *([e.usage.cache_creation_1h_tokens] if lifetimes else []),
                 ],
                 None if e.timestamp is None else e.timestamp.isoformat(),
             ]
