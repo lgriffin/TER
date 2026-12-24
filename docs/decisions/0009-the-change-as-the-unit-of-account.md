@@ -52,10 +52,12 @@ per session hides both.
    | TER-ANL-049 | One-hour cache writes with no such rate counted as unpriced |
    | TER-REC-007 | Subagent turns, usage and cost, apart from the session's own |
    | TER-REC-008 | The harness's own cost total, and the share the Record reaches |
-   | TER-REC-009 | Cost per verified outcome |
+   | TER-REC-009 | Cost per verified outcome, subagent cost included |
 
 4. **A subagent's turns are reported in the parent session's Record**, in a
    block of their own, so the session's existing figures keep their meaning.
+   Cost per verified outcome and the share of the harness total use both
+   together.
 5. **A model id the price book does not hold stays unpriced.** That is the
    rule today, and dated ids get no exception by guess: the book names them,
    or they are counted as unpriced.
