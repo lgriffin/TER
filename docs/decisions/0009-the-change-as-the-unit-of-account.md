@@ -97,7 +97,8 @@ per session hides both.
 
 - The change record itself: its name, its schema and its requirements.
 - The rule that posts a turn to a pull request. A prototype exists and nobody
-  has judged it.
+  has judged it. (Named since in
+  [ADR 0010](0010-posting-turns-to-pull-requests.md).)
 - What counts as the outcome of a change: merged, or merged and held for a
   set time.
 - Whether pull request state is read from Git alone or also from GitHub.

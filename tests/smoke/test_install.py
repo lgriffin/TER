@@ -17,6 +17,7 @@ pytestmark = pytest.mark.smoke
 TER4_COMMANDS = {
     "a3": "test_ter4_analysis.py::test_a3_writes_html_and_json",
     "capabilities": "test_install.py::test_capabilities_lists_every_port",
+    "change": "test_ter4_analysis.py::test_change_post_writes_a_posting",
     "conformance": "test_ter4_analysis.py::test_conformance_kit_checks_an_adapter_by_entry_point",
     "context": "test_ter4_analysis.py::test_context_bundle_and_report",
     "control": "test_ter4_control_and_policy.py::test_control_charts_from_measures",

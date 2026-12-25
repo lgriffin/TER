@@ -62,6 +62,7 @@ from .claude_hooks import AdviseHook, HookResult, HookStatus, run_hook
 from .context_cli import ContextServices, add_context_parser, run_context
 from .control_cli import ControlServices, add_control_parser, run_control
 from .policy_cli import PolicyServices, add_policy_parser, run_policy
+from .change_cli import ChangeServices, add_change_parser, run_change
 from .record_cli import RecordServices, add_record_parser, run_record
 
 if TYPE_CHECKING:
@@ -193,6 +194,8 @@ class CliServices:
     ) = None
     #: The TER Record (``python -m ter record``, ADR 0007).
     records: RecordServices | None = None
+    #: Posting session cost to pull requests (``python -m ter change``, ADR 0010).
+    changes: ChangeServices | None = None
     #: The read-only MCP server (``python -m ter mcp``, ADR 0008): its tools
     #: for a tokenizer and TER mode.
     mcp: "Callable[[str, str], McpServices] | None" = None
@@ -261,6 +264,8 @@ def main(
         return run_control(args, services.control, out, err)
     if args.command == "policy":
         return run_policy(args, services.policies, out, err)
+    if args.command == "change":
+        return run_change(args, services.changes, out, err)
     if args.command == "record":
         return run_record(args, services.records, out, err)
     if args.command == "mcp":
@@ -814,6 +819,7 @@ def _parser(default_log_dir: Path, out: IO[str]) -> argparse.ArgumentParser:
     add_control_parser(commands, TOKENIZER_HELP)
     add_policy_parser(commands)
     add_record_parser(commands, TOKENIZER_HELP, TER_MODES, OUTCOME_HELP)
+    add_change_parser(commands)
     conformance = commands.add_parser(
         "conformance",
         help="check an adapter against its port's contract (the conformance kit)",

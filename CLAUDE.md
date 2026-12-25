@@ -75,6 +75,7 @@ python -m ter record verify r.json <session.jsonl>        # rebuild it from the 
 python -m ter record export spans.json                     # any command reads an OpenTelemetry GenAI span export too (ADR 0008)
 python -m ter record export s.jsonl --prices sku_price.csv # price from a FOCUS 1.5 SKU Price file (--price-details cost_and_usage.csv for its token labels)
 python -m ter record focus r1.json r2.json --billing cost_and_usage.csv --out joined.csv  # join Records to FOCUS billing rows, x_ columns only
+python -m ter change post <sessions> --clone DIR --json p.json --judge j.csv  # cost by pull request (ADR 0010); the CSV is private
 python -m ter mcp --root ~/.claude/projects            # read-only MCP server over stdio; ended sessions only (quiet 600 s)
 python -m ter conformance SessionSource --adapter pkg:Cls --sample s.log  # the contract suite, run on an outside adapter (also PriceBook --arg FILE)
 ```
@@ -103,6 +104,7 @@ Python 3.11+: Follow standard conventions. Dataclasses for models, enums for dom
 - The TER Record (ADR 0007): `ter.domain.ter_record.build_record` is a pure function of the A3, the events and the judged samples (`src/ter/data/calibration.json`, `CalibrationSource` port). It never carries content: a new field is an identifier, a count or a digest, and its schema stays closed. See `docs/ter4/record.md`.
 - The whole spend (ADR 0009, stage C0): a session's `cost` is its own turns; subagent turns are counted and priced in the Record's `subagents` block and never analysed. Cache writes are priced by lifetime, and a rate, a lifetime or a dated model id the data does not name is counted or marked estimated, never inferred.
 - See `docs/ter4/architecture.md` and `docs/decisions/`.
+- Posting to pull requests (ADR 0010, stage C1): `ter.domain.changes.post_turns` is the named rule `branch-then-next/1`; another rule is another name, never an edit in place. Posted plus unposted equals the sessions' total or the posting is refused. Nothing is built on the rule until a person has judged it (P215). TER makes no network call for pull request state: `ChangeStates` reads local clones or a saved `gh pr list`. Only the `--judge` CSV names pull requests, and it stays on its owner's machine. See `docs/ter4/changes.md`.
 - Upstream adapters (ADR 0008): every surface past the Record is an adapter reading or writing files by a pinned version (OpenTelemetry GenAI conventions, FOCUS), never an SDK. A new convention or FOCUS version is added to the adapter's known list with fixtures, never read by guess. The MCP server (`adapters/driving/mcp_server.py`) speaks the protocol by pinned version, offers read-only tools only, and refuses running sessions and paths outside its roots below L5. The conformance kit (`adapters/driving/conformance.py`) holds the generic obligations of the SessionSource and PriceBook contract suites: a new generic obligation goes there, so the suites and the kit stay one list. See `docs/ter4/otel-genai.md`, `docs/ter4/focus.md`, `docs/ter4/mcp.md` and `docs/ter4/conformance.md`.
 - Visual reports: renderers in `ter.adapters.driving.reports` (`svg.py`, `html.py`, colours only in `palette.py`) read the `ter.domain.report.SessionReport` view-model; `reports/ter3.py` (`from_ter_result`) is the only piece that reads `TERResult`. `ter_calculator.charts` delegates to these primitives. Rendered output is frozen in `tests/golden/snapshots/report/`. See `docs/ter4/reports.md`.
 
@@ -124,4 +126,4 @@ Python 3.11+: Follow standard conventions. Dataclasses for models, enums for dom
 
 `ter analyze` `ter report [--html FILE]` `ter a3` `ter explain` `ter visualize` `ter present` `ter compare` `ter list` `ter watch` `ter budget` `ter context {store|graph|optimize|delta|check}`
 
-TER 4 (`python -m ter`): `observe` `hook` `explain` `a3` `route` `context {bundle|report}` `control {measure|limits|chart}` `policy {check|approve|shadow}` `record {export|verify|focus}` `mcp` `conformance` `corpus`
+TER 4 (`python -m ter`): `observe` `hook` `explain` `a3` `route` `context {bundle|report}` `control {measure|limits|chart}` `policy {check|approve|shadow}` `record {export|verify|focus}` `change post` `mcp` `conformance` `corpus`

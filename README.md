@@ -49,7 +49,7 @@ flowchart LR
   labelled and count as waste until verified, but never trigger an
   intervention ([ADR 0006](docs/decisions/0006-uncertain-waste-counts-until-verified.md)).
 - **Controlled by requirements.** Every behaviour is an EARS requirement
-  traced to tests and gated in CI, under a 214-point vision with a definition
+  traced to tests and gated in CI, under a 215-point vision with a definition
   of done per point.
 - **Behaviour apart from outcome.** Test results (JUnit XML) give a verdict,
   accepted, rejected or incomplete, shown beside the Lean measures and never
@@ -224,6 +224,7 @@ python -m ter record verify r.json session.jsonl         # rebuild it from the s
 python -m ter record export spans.json --out r.json      # the same from an OpenTelemetry GenAI span export
 python -m ter record export session.jsonl --prices sku_price.csv --out r.json   # priced from a FOCUS 1.5 SKU Price file
 python -m ter record focus r.json --billing cost_and_usage.csv --out joined.csv  # Records joined to FOCUS billing rows
+python -m ter change post ~/.claude/projects --clone ~/code/app  # what each pull request cost; the posting rule is not judged yet
 python -m ter mcp --root ~/.claude/projects              # read-only MCP server; answers for ended sessions only
 python -m ter conformance SessionSource --adapter pkg.mod:Source --sample s.log  # check an outside adapter
 ```
@@ -236,6 +237,7 @@ TER's analysis of the session it is in. Details:
 [the Record](docs/ter4/record.md),
 [OpenTelemetry spans](docs/ter4/otel-genai.md),
 [FOCUS prices and billing](docs/ter4/focus.md),
+[what a pull request cost](docs/ter4/changes.md),
 [the MCP server](docs/ter4/mcp.md) and
 [the conformance kit](docs/ter4/conformance.md).
 
@@ -302,6 +304,7 @@ All guides: [docs/guides](docs/guides/README.md). Reference:
 [GARE runs](docs/ter4/gare.md) ·
 [OpenTelemetry spans](docs/ter4/otel-genai.md) ·
 [FOCUS prices and billing](docs/ter4/focus.md) ·
+[what a pull request cost](docs/ter4/changes.md) ·
 [MCP server](docs/ter4/mcp.md) ·
 [adapter conformance kit](docs/ter4/conformance.md) ·
 [dataset card](docs/ter4/dataset-card.md) ·

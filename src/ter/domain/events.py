@@ -18,6 +18,8 @@ from datetime import datetime
 from enum import StrEnum
 from typing import NewType
 
+from .changes import SessionChanges, TurnStamp
+
 #: Version of the normalised ``ter.event`` contract. Bumped on any change to
 #: the fields below that consumers can observe.
 #:
@@ -312,6 +314,9 @@ class SubagentTurns:
     turns: tuple[TokenUsage, ...]
     #: Lines that hold no readable record, so a damaged transcript shows.
     unread_records: int = 0
+    #: When each of ``turns`` ran and in which subagent, in the same order;
+    #: empty when the source does not say.
+    stamps: tuple[TurnStamp, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -342,6 +347,9 @@ class SessionTrace:
     subagents: SubagentTurns | None = None
     #: The harness's own cost total; None when the source holds none.
     harness_total: HarnessTotal | None = None
+    #: The pull requests the session names and the branches it worked on;
+    #: None when the source does not read them (TER-SRC-034).
+    changes: SessionChanges | None = None
 
     @property
     def unrecognised_by_type(self) -> Mapping[str, int]:

@@ -10,7 +10,7 @@ rules that enforce it and how it is verified. Rules live in
 contributed from another source (an external capability, ADR 0005) and the
 Origin column names that source, its reference and author.
 
-**214 points** · ● done **134** · ◐ partial **47** · ○ not started **33**
+**215 points** · ● done **134** · ◐ partial **48** · ○ not started **33**
 
 `█████████████████████████▓▓▓▓▓▓▓▓▓░░░░░░`
 
@@ -22,15 +22,15 @@ Legend: `█` done · `▓` partial · `░` not started
 |---|---|---:|---:|---:|---:|
 | L0 Measured | `███████████████████▓` | 13 | 1 | 0 | 14 |
 | L1 Observed | `███████████████████▓` | 16 | 1 | 0 | 17 |
-| L2 Explained | `██████████████████▓▓` | 58 | 5 | 0 | 63 |
+| L2 Explained | `██████████████████▓▓` | 58 | 6 | 0 | 64 |
 | L3 Grounded | `██████████▓▓▓▓▓▓▓▓▓▓` | 25 | 23 | 0 | 48 |
 | L4 Advisory | `████████████▓▓▓▓▓▓░░` | 20 | 8 | 4 | 32 |
 | L5 Corrective | `█▓▓▓▓▓░░░░░░░░░░░░░░` | 1 | 5 | 15 | 21 |
 | L6 Learning | `█▓▓▓▓░░░░░░░░░░░░░░░` | 1 | 4 | 14 | 19 |
 
-Kinds: capability 150 · principle 37 · research 27
+Kinds: capability 151 · principle 37 · research 27
 
-Origins: Leigh's vision 200 · TER project 14
+Origins: Leigh's vision 200 · TER project 15
 
 Real session data: **47 points** need it (3 verified) and cannot be done on synthetic tests alone. Tracked in [#34](https://github.com/lgriffin/TER/issues/34), [#35](https://github.com/lgriffin/TER/issues/35), [#36](https://github.com/lgriffin/TER/issues/36), [#37](https://github.com/lgriffin/TER/issues/37), [#38](https://github.com/lgriffin/TER/issues/38), [#39](https://github.com/lgriffin/TER/issues/39), [#40](https://github.com/lgriffin/TER/issues/40), [#41](https://github.com/lgriffin/TER/issues/41), [#42](https://github.com/lgriffin/TER/issues/42), [#43](https://github.com/lgriffin/TER/issues/43), [#44](https://github.com/lgriffin/TER/issues/44), [#45](https://github.com/lgriffin/TER/issues/45), [#46](https://github.com/lgriffin/TER/issues/46), [#55](https://github.com/lgriffin/TER/issues/55).
 
@@ -49,7 +49,7 @@ P121 ● ● ● ● ◐ ○ ○ ○ ○ ◐ ○ ○ ○ ○ ○ ○ ○ ◐ ●
 P141 ● ● ● ● ● ◐ ◐ ● ◐ ◐ ● ● ◐ ● ◐ ◐ ● ● ● ●
 P161 ● ● ● ● ● ● ◐ ◐ ◐ ◐ ● ● ● ● ● ● ● ● ◐ ◐
 P181 ◐ ◐ ○ ○ ◐ ○ ○ ○ ○ ○ ○ ○ ○ ○ ● ● ● ◐ ○ ○
-P201 ◐ ● ● ● ● ● ● ● ● ● ● ● ● ●
+P201 ◐ ● ● ● ● ● ● ● ● ● ● ● ● ● ◐
 ```
 
 ## Points
@@ -270,3 +270,4 @@ P201 ◐ ● ● ● ● ● ● ● ● ● ● ● ● ●
 | P212 | Count everything a session paid for: its subagents' model turns, and its cache writes at… | **TER project** What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009) (Leigh Griffin) | L2 | ● done |  | • Each Claude Code model turn carries its five-minute and one-hour cache-write tokens, and each kind is priced at its own rate or counted as unpriced.<br>• A session's TER Record reports its subagents' model turns, usage and cost in a block apart from the session's own. | `TER-SRC-032` ✓<br>`TER-SRC-033` ✓<br>`TER-ANL-048` ✓<br>`TER-ANL-049` ✓<br>`TER-ANL-050` ✓<br>`TER-ANL-051` ✓<br>`TER-REC-007` ✓ | test: tests/unit/test_ter4_whole_spend.py |
 | P213 | Say how much of the harness's own cost total a TER Record reaches, so a reader can see… | **TER project** What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009) (Leigh Griffin) | L2 | ● done |  | • Where Claude Code recorded its own cost total, the Record reports the total and the share of it the Record's priced usage reaches. | `TER-REC-008` ✓<br>`TER-REC-010` ✓ | test: tests/unit/test_ter4_whole_spend.py |
 | P214 | Report what a verified outcome cost in money, beside the tokens it took. | **TER project** What a change costs direction document, Stage C0, 24 Dec 2026 (ADR 0009) (Leigh Griffin) | L2 | ● done |  | • A priced session with an accepted outcome reports its cost per verified outcome, its subagents' cost included; any other session reports none. | `TER-REC-009` ✓ | test: tests/unit/test_ter4_whole_spend.py |
+| P215 | Post what sessions cost to the pull requests they worked on, by a rule that has a name… | **TER project** What a change costs direction document, Stage C1, 24 Dec 2026 (ADR 0010) (Leigh Griffin) | L2 | ◐ partial |  | • Every model turn of a set of sessions is posted to one pull request or kept as unposted with a reason, and the two add up to the total.<br>• Of 30 sampled pull requests a person judges, at least 24 were posted right. | `TER-SRC-034` ✓<br>`TER-SRC-035` ✓<br>`TER-PST-001` ✓<br>`TER-PST-002` ✓<br>`TER-PST-003` ✓<br>`TER-PST-004` ✓<br>`TER-PST-005` ✓<br>`TER-PST-006` ✓ | test: tests/unit/test_ter4_post_changes.py |

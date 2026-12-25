@@ -223,8 +223,8 @@ def _tokens(command: str) -> list[str]:
         return re.findall(r"[();<>|&\n]+|[^\s();<>|&]+", command)
 
 
-def _command_heads(command: str) -> list[str]:
-    """Each simple command in a shell line, from its command word on.
+def command_words(command: str) -> list[list[str]]:
+    """The words of each simple command in a shell line, from its command word on.
 
     Segments split on ``;``, ``&&``, ``||``, ``|``, ``&``, newlines and
     parentheses. Redirections and their targets are dropped; leading
@@ -247,7 +247,7 @@ def _command_heads(command: str) -> list[str]:
             skip_target = False
             continue
         segments[-1].append(token)
-    heads: list[str] = []
+    commands: list[list[str]] = []
     for words in segments:
         while words and (_ASSIGNMENT.match(words[0]) or words[0] in _BRACES):
             words = words[1:]
@@ -273,9 +273,13 @@ def _command_heads(command: str) -> list[str]:
             program = re.split(r"[/\\]", words[0])[-1] or words[0]
             if program.lower().endswith(".exe"):
                 program = program[:-4]
-            words = [program, *words[1:]]
-            heads.append(" ".join(words))
-    return heads
+            commands.append([program, *words[1:]])
+    return commands
+
+
+def _command_heads(command: str) -> list[str]:
+    """:func:`command_words`, each command as one line."""
+    return [" ".join(words) for words in command_words(command)]
 
 
 def shell_intent(command: str) -> ShellIntent:

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..adapters.driving.cli import CliServices
 from ..adapters.driving.cli import main as cli_main
+from ..adapters.driving.change_cli import ChangeServices
 from ..adapters.driving.record_cli import RecordServices
 from ..adapters.driven.in_memory import SystemClock
 from ..application.explain import ExplainedSession, ExplainSession
@@ -41,6 +42,7 @@ from ..domain.capabilities import (
 from ..domain.pricing import PriceBookError
 from ..domain.stream import StreamReport
 from ..ports.driven import (
+    ChangeStates,
     ArchitectureContracts,
     InterventionLedger,
     InterventionPolicies,
@@ -576,6 +578,31 @@ def cli_services() -> CliServices:
 
         return RecordServices(export, verify, tokenizers)
 
+    def changes() -> ChangeServices:
+        from ..application.post_changes import Posting, post_sessions
+
+        def post(
+            paths: Sequence[Path], clones: Sequence[Path], pulls: Sequence[Path]
+        ) -> Posting:
+            from ..adapters.driven.change_states import FirstKnownStates
+
+            registry = default_registry()
+            sources: list[ChangeStates] = []
+            if pulls:  # every state, so it answers before the clones
+                found = registry.create("ChangeStates", "github-list", pulls)
+                assert isinstance(found, ChangeStates)  # checked by the registry
+                sources.append(found)
+            if clones:
+                today = SystemClock().now().date()
+                found = registry.create("ChangeStates", "git", clones, today)
+                assert isinstance(found, ChangeStates)
+                sources.append(found)
+            return post_sessions(
+                paths, session_source_for, make_price_book(), FirstKnownStates(sources)
+            )
+
+        return ChangeServices(post, session_folder_files)
+
     def mcp(tokenizer: str, ter: str) -> "McpServices":
         from ..adapters.driven.calibration import default_calibration
         from importlib import metadata
@@ -637,6 +664,7 @@ def cli_services() -> CliServices:
         conformance_adapter=conformance_adapter,
         mcp=mcp,
         records=records(),
+        changes=changes(),
         policies=policies(),
         control=control(),
         context=context_services(session_source_for, make_tokenizer),

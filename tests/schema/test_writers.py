@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import json
+import tempfile
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from functools import cache
@@ -23,6 +24,9 @@ import pytest
 from ter import bootstrap
 from ter.adapters.driven.claude_code import ClaudeCodeJsonlSource
 from ter.adapters.driven.event_log import event_to_record
+from ter.adapters.driven.in_memory import InMemoryChangeStates
+from ter.application.post_changes import post_sessions
+from tests.change_sessions import BOOK, write_sessions
 from ter.adapters.driven.gare import GareRunSource
 from ter.adapters.driven.in_memory import FixedClock
 from ter.adapters.driven.intervention_ledger import JsonlInterventionLedger
@@ -43,6 +47,7 @@ AT = datetime(2026, 10, 14, 12, 0, tzinfo=UTC)
 RECORDS = GOLDEN_DIR / "snapshots" / "record"
 RECORD = "ter.record/0.2"
 CALIBRATION = "ter.calibration/1"
+POSTING = "ter.posting/0.1"
 SHIPPED_CALIBRATION = REPO_ROOT / "src" / "ter" / "data" / "calibration.json"
 
 
@@ -53,6 +58,18 @@ def _json(path: Path) -> Any:
 def _gare_runs() -> list[Path]:
     mocks = [p for p in sorted(GARE.iterdir()) if p.is_dir() and p.name != "runs"]
     return mocks + [p for p in sorted((GARE / "runs").iterdir()) if p.is_dir()]
+
+
+@cache
+def _posting() -> dict[str, Any]:
+    with tempfile.TemporaryDirectory() as folder:
+        posting = post_sessions(
+            write_sessions(Path(folder)),
+            lambda _: ClaudeCodeJsonlSource(),
+            BOOK,
+            InMemoryChangeStates({}),
+        )
+    return json.loads(json.dumps(posting.as_dict()))
 
 
 @cache
@@ -112,6 +129,7 @@ def _written(ledger_lines: list[dict[str, Any]]) -> Iterator[tuple[str, Any]]:
     for path in sorted(RECORDS.glob("*.record.json")):
         yield RECORD, _json(path)
     yield CALIBRATION, _json(SHIPPED_CALIBRATION)
+    yield POSTING, _posting()
 
 
 @pytest.mark.req("TER-TST-002")
@@ -153,6 +171,12 @@ def test_every_golden_record_conforms() -> None:
 @pytest.mark.req("TER-TST-002", "TER-REC-004")
 def test_shipped_calibration_conforms() -> None:
     assert_conforms(CALIBRATION, _json(SHIPPED_CALIBRATION))
+
+
+@pytest.mark.req("TER-TST-002", "TER-PST-005")
+def test_a_posting_conforms() -> None:
+    assert _posting()["changes"]
+    assert_conforms(POSTING, _posting())
 
 
 @pytest.mark.req("TER-TST-002")

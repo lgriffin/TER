@@ -22,6 +22,7 @@ from ter_calculator.loader import load_session
 from ter_calculator.models import ContentBlock, Message
 from ter_calculator.models import TokenUsage as LegacyUsage
 
+from ....domain.changes import TurnStamp
 from ....domain.events import (
     Actor,
     Event,
@@ -56,6 +57,7 @@ from ...claude_code_subagents import (
 )
 from ...claude_code_tools import tool_kind
 from ...claude_code_turns import read_records, record_time, stop_records
+from .pull_requests import PR_LINK, TranscriptChanges, session_changes
 
 #: Record types that carry conversation content and are mapped to events.
 _CONTENT_TYPES = frozenset({"user", "assistant"})
@@ -83,7 +85,7 @@ METADATA_TYPES = frozenset(
         "last-prompt",
         "mode",
         "permission-mode",
-        "pr-link",
+        PR_LINK,
         "queue-operation",
         "summary",
         "system",
@@ -234,7 +236,7 @@ class ClaudeCodeJsonlSource:
                 usage = None
                 previous = event_id
         flush_queued(None)
-        subagents = _subagent_turns(path, scan.message_ids)
+        subagents, agent_changes = _subagent_turns(path, scan.message_ids)
 
         return SessionTrace(
             session_id=session.session_id,
@@ -253,6 +255,7 @@ class ClaudeCodeJsonlSource:
                 ran=bool(scan.message_ids)
                 or (subagents is not None and bool(subagents.turns)),
             ),
+            changes=session_changes([scan.changes, *agent_changes]),
         )
 
 
@@ -328,6 +331,8 @@ class _Scan:
     message_ids: frozenset[str] = frozenset()
     #: The last ``cost-state`` record's total, and whether it covers the file.
     harness_total: HarnessTotal | None = None
+    #: Its pull requests and branches (TER-SRC-034, TER-SRC-035).
+    changes: TranscriptChanges = field(default_factory=TranscriptChanges)
 
 
 #: How a redacted corpus keeps a dropped image (:mod:`.redaction`).
@@ -378,6 +383,7 @@ def _scan(path: Path) -> _Scan:
     images: dict[str, tuple[str, ...]] = {}
     message_ids: set[str] = set()
     total: HarnessTotal | None = None
+    changes = TranscriptChanges()
     with open(path, encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, 1):
             if not line.strip():
@@ -387,6 +393,7 @@ def _scan(path: Path) -> _Scan:
                 found.append(UnrecognisedRecord(line_number, type(record).__name__))
                 continue
             record_type = str(record.get("type", ""))
+            changes.read(record, _timestamp(record.get("timestamp")))
             if record_type == COST_STATE:
                 # A running total: the last one stands (TER-REC-008).
                 total = _cost_state(record) or total
@@ -425,6 +432,7 @@ def _scan(path: Path) -> _Scan:
         images,
         frozenset(message_ids),
         total,
+        changes,
     )
 
 
@@ -602,8 +610,11 @@ def _usage(usage: LegacyUsage | None, facts: _UsageFacts) -> TokenUsage | None:
     )
 
 
-def _subagent_turns(path: Path, own: frozenset[str]) -> SubagentTurns | None:
-    """The model turns of every subagent transcript of the session at ``path``.
+def _subagent_turns(
+    path: Path, own: frozenset[str]
+) -> tuple[SubagentTurns | None, list[TranscriptChanges]]:
+    """The model turns of every subagent transcript of the session at ``path``,
+    and what each transcript says about pull requests.
 
     A running subagent's turns count too: they are already spent. A subagent
     can start from a copy of another transcript's messages, so a turn is
@@ -614,10 +625,14 @@ def _subagent_turns(path: Path, own: frozenset[str]) -> SubagentTurns | None:
     """
     agents = subagent_transcripts(path)
     if not agents:
-        return None
+        return None, []
     turns: dict[str, TokenUsage] = {}
+    stamps: dict[str, TurnStamp] = {}
+    changes: list[TranscriptChanges] = []
     unread = 0
     for agent_id, agent_path in agents.items():
+        facts = TranscriptChanges(agent_id)
+        changes.append(facts)
         with open(agent_path, encoding="utf-8", errors="replace") as handle:
             for line_number, line in enumerate(handle, 1):
                 if not line.strip():
@@ -629,6 +644,8 @@ def _subagent_turns(path: Path, own: frozenset[str]) -> SubagentTurns | None:
                 if not isinstance(record, dict):
                     unread += 1
                     continue
+                at = _timestamp(record.get("timestamp"))
+                facts.read(record, at)
                 message = record.get("message")
                 if record.get("type") != "assistant" or not isinstance(message, dict):
                     continue
@@ -654,9 +671,14 @@ def _subagent_turns(path: Path, own: frozenset[str]) -> SubagentTurns | None:
                     cache_creation_1h_tokens=_one_hour(usage),
                 )
                 held = turns.get(key)
+                # The turn ran when its first record was written.
+                stamps.setdefault(key, TurnStamp(at, agent_id))
                 if held is None or turn.output_tokens > held.output_tokens:
                     turns[key] = turn
-    return SubagentTurns(len(agents), tuple(turns.values()), unread)
+    found = SubagentTurns(
+        len(agents), tuple(turns.values()), unread, tuple(stamps[k] for k in turns)
+    )
+    return found, changes
 
 
 def _lines(message: Message, block: ContentBlock) -> tuple[int, ...]:

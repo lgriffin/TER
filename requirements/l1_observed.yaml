@@ -522,3 +522,32 @@ requirements:
       A subagent can start from a copy of another transcript's messages,
       and counting a copy charges its turn twice.
     status: verified
+
+  - id: TER-SRC-034
+    pattern: event-driven
+    text: >-
+      When a Claude Code session names a pull request, the Claude Code
+      session source shall report its repository, its number and the time of
+      the first mention.
+    level: L1
+    port: SessionSource
+    source_points: [215]
+    rationale: >-
+      A session is not a change: it can name many pull requests, and a turn
+      can be posted only to one the session names.
+    status: verified
+
+  - id: TER-SRC-035
+    pattern: event-driven
+    text: >-
+      When a tool call of a session opens a pull request, the Claude Code
+      session source shall report the pull request as opened, with the time
+      and the head branch.
+    level: L1
+    port: SessionSource
+    source_points: [215]
+    rationale: >-
+      The harness's own link does not say whether the session opened, pushed
+      to or only read a pull request, and the branch it stamps on a record
+      does not follow a session into a second worktree.
+    status: verified
